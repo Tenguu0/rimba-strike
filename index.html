@@ -2,35 +2,51 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>RIMBA STRIKE — Jungle Run-and-Gun</title>
 <style>
- html,body{margin:0;padding:0;background:#071008;height:100%;overflow:hidden;font-family:system-ui,sans-serif;overscroll-behavior:none}
+ @font-face{font-family:'BigShoulders';src:url('assets/fonts/BigShoulders-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+ @font-face{font-family:'InstrumentSans';src:url('assets/fonts/InstrumentSans-Regular.ttf') format('truetype');font-display:swap}
+ @font-face{font-family:'InstrumentSans';src:url('assets/fonts/InstrumentSans-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+ html,body{margin:0;padding:0;background:#071008;height:100%;overflow:hidden;font-family:'InstrumentSans',system-ui,sans-serif;overscroll-behavior:none}
  #wrap{position:fixed;inset:0;height:100dvh;width:100dvw;background:#071008}
  #wrap:fullscreen{width:100%;height:100%}
  canvas{display:block;width:100%!important;height:100%!important;touch-action:none;-webkit-tap-highlight-color:transparent}
- #fsbtn{position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,210,62,.85);background:rgba(0,0,0,.45);color:#ffd23e;font-size:22px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #fsbtn{position:fixed;z-index:60;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:42px;height:42px;border-radius:50%;border:2px solid rgba(255,210,62,.8);background:rgba(0,0,0,.38);color:#ffd23e;font-size:20px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
  #fsbtn:active{background:rgba(255,210,62,.5)}
+ #toast{display:none;position:fixed;z-index:70;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.82);color:#ffe9a8;border:1px solid #ffd23e;border-radius:10px;padding:10px 16px;font-size:15px;text-align:center;max-width:86vw}
  #rotate{display:none;position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 40%,#1d3a1e,#071008 75%);color:#fff;
   align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;box-sizing:border-box}
- #rotate .phone{font-size:76px;animation:tilt 1.4s ease-in-out infinite}
- #rotate h1{font-size:30px;margin:14px 0 6px;color:#ffd23e;letter-spacing:1px}
+ #rotate .phone{width:54px;height:96px;border:5px solid #ffd23e;border-radius:12px;position:relative;animation:tilt 1.4s ease-in-out infinite}
+ #rotate .phone:after{content:'';position:absolute;left:50%;bottom:7px;width:16px;height:4px;margin-left:-8px;border-radius:2px;background:#ffd23e}
+ #rotate h1{font-family:'BigShoulders',sans-serif;font-size:34px;margin:20px 0 6px;color:#ffd23e;letter-spacing:2px}
  #rotate p{font-size:17px;margin:0;color:#d7e8d0;max-width:320px;line-height:1.45}
  @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
- @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+ @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}#fsbtn{display:none}}
 </style></head><body>
 <div id="wrap"></div>
-<button id="fsbtn" aria-label="Fullscreen" title="Fullscreen">⛶</button>
-<div id="rotate"><div class="phone">📱</div><h1>PUTAR HP-MU</h1><p>RIMBA STRIKE dimainkan <b>landscape</b> (HP miring) biar full layar. Putar HP-mu sekarang.</p></div>
+<button id="fsbtn" aria-label="Fullscreen" title="Fullscreen">&#9974;</button>
+<div id="toast"></div>
+<div id="rotate"><div class="phone"></div><h1>PUTAR HP-MU</h1><p>RIMBA STRIKE dimainkan <b>landscape</b> (HP miring) biar full layar. Putar HP-mu sekarang.</p></div>
 <script src="phaser.min.js"></script>
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 <script>
-(function(){var b=document.getElementById('fsbtn');
- function sync(){b.textContent=document.fullscreenElement?'✕':'⛶';}
+(function(){var b=document.getElementById('fsbtn'),toast=document.getElementById('toast'),tt=null;
+ function showToast(s){toast.textContent=s;toast.style.display='block';clearTimeout(tt);tt=setTimeout(function(){toast.style.display='none';},4200);}
+ function sync(){b.innerHTML=document.fullscreenElement?'&#10005;':'&#9974;';}
  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
-  try{if(document.fullscreenElement){document.exitFullscreen();}
-  else{var el=document.documentElement;var p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
-   if(p&&p.catch)p.catch(function(){});
-   try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){});}catch(_){}}}catch(_){}});
+  try{
+   if(document.fullscreenElement){document.exitFullscreen();}
+   else{
+    var el=document.documentElement;
+    var req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(req){var p=req.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){showToast('Fullscreen ditolak browser — putar landscape, game tetap full layar.');});
+     try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){});}catch(_){}}
+    else{ /* iPhone Safari fallback: no element fullscreen API */
+     window.scrollTo(0,1);
+     showToast(navigator.standalone?'Sudah full layar (mode app).':'iPhone: Share → Add to Home Screen untuk full layar, lalu putar landscape.');
+    }
+   }}catch(_){showToast('Fullscreen tidak tersedia di browser ini — putar landscape.');}});
  document.addEventListener('fullscreenchange',sync);sync();})();
 </script>
 </body></html>

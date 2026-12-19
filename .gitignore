@@ -1,0 +1,5 @@
+assets-raw/
+assets-raw-v5/
+qc/*.jpg
+qc/*.png
+node_modules/
