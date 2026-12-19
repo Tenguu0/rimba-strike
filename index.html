@@ -1,12 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>RIMBA STRIKE — Jungle Run-and-Gun</title>
 <style>
- html,body{margin:0;padding:0;background:#0a120c;height:100%;overflow:hidden;font-family:system-ui,sans-serif}
- #wrap{display:flex;align-items:center;justify-content:center;height:100%}
- canvas{max-width:100vw;max-height:100vh;touch-action:none}
-</style></head><body><div id="wrap"></div>
+ html,body{margin:0;padding:0;background:#071008;height:100%;overflow:hidden;font-family:system-ui,sans-serif;overscroll-behavior:none}
+ #wrap{display:flex;align-items:center;justify-content:center;height:100dvh;width:100dvw}
+ canvas{max-width:100dvw;max-height:100dvh;touch-action:none;-webkit-tap-highlight-color:transparent}
+ #rotate{display:none;position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 40%,#1d3a1e,#071008 75%);color:#fff;
+  align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;box-sizing:border-box}
+ #rotate .phone{font-size:76px;animation:tilt 1.4s ease-in-out infinite}
+ #rotate h1{font-size:30px;margin:14px 0 6px;color:#ffd23e;letter-spacing:1px}
+ #rotate p{font-size:17px;margin:0;color:#d7e8d0;max-width:320px;line-height:1.45}
+ @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+ @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+</style></head><body>
+<div id="wrap"></div>
+<div id="rotate"><div class="phone">📱</div><h1>PUTAR HP-MU</h1><p>RIMBA STRIKE dimainkan <b>landscape</b> (HP miring) biar full layar. Putar HP-mu sekarang.</p></div>
 <script src="phaser.min.js"></script>
-<script src="game.js?v=1"></script>
+<script src="game.js?v=2"></script>
 </body></html>
