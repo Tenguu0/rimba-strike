@@ -1,5 +1,9 @@
 // RIMBA STRIKE v2 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
-const W=960,H=540,GROUND=478,VERSION='v2';
+let W=960,H=540,GROUND=478; const VERSION='v3';
+function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
+ if(ar>=16/9){H=540;W=Math.min(1500,Math.max(960,Math.round(540*ar)));}else{W=960;H=Math.min(760,Math.max(540,Math.round(960/ar)));}
+ GROUND=H-62; return{w:W,h:H};}
+computeSize();
 const LEVELS=[
  {name:'LEVEL 1 — RIMBA KAPUAS',bg:'bg-jungle',world:4600,ground:0x2d4a22,plat:0x3d5c2a,top:0x8bc34a,
   pits:[[1180,1340],[2280,2470],[3180,3340]],bridge:1,mover:2,
@@ -51,8 +55,8 @@ class Title extends Phaser.Scene{
  create(){
   this.add.image(W/2,H/2,'bg-jungle').setDisplaySize(W,H);
   this.add.rectangle(W/2,H/2,W,H,0x000000,.42);
-  const hero=this.add.sprite(215,392,'hero-run0').setScale(.85); hero.play('run');
-  const boss=this.add.sprite(775,368,'boss').setScale(.97); boss.play('bossidle');
+  const hero=this.add.sprite(W*.2,392,'hero-run0').setScale(.85); hero.play('run');
+  const boss=this.add.sprite(W*.8,368,'boss').setScale(.97); boss.play('bossidle');
   this.tweens.add({targets:hero,y:386,duration:180,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   const t=(x,y,s,size,color='#fff')=>this.add.text(x,y,s,{fontFamily:'Arial Black,Arial',fontSize:size+'px',color,stroke:'#000',strokeThickness:6,align:'center'}).setOrigin(.5);
   t(W/2,92,'RIMBA STRIKE',66,'#ffd23e');
@@ -64,18 +68,18 @@ class Title extends Phaser.Scene{
   btn.on('pointerdown',()=>this.start());
   this.input.keyboard.once('keydown-SPACE',()=>this.start());
   this.input.keyboard.once('keydown-ENTER',()=>this.start());
-  t(W/2,452,isTouch?'Landscape • Left: move/aim • Right: JUMP + FIRE':'Move: ←→/AD   Aim: ↑↓   Jump: SPACE/Z   Fire: X/J   Pause: P   Mute: M',17,'#ffe9a8');
-  t(W/2,492,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',14,'#cfd8dc');
-  window.RS={scene:this,state:()=>({screen:'title',version:VERSION})};
+  t(W/2,H-88,isTouch?'Landscape • Left: move/aim • Right: JUMP + FIRE':'Move: ←→/AD   Aim: ↑↓   Jump: SPACE/Z   Fire: X/J   Pause: P   Mute: M',17,'#ffe9a8');
+  t(W/2,H-48,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',14,'#cfd8dc');
+  window.RS={scene:this,state:()=>({screen:'title',version:VERSION,viewW:W,viewH:H})};
  }
  start(){ goLandscape(); this.scene.start('play',{level:0,score:0,lives:3,kills:0,shots:0,hits:0}); }
 }
 class Play extends Phaser.Scene{
  constructor(){super('play');}
- init(d){this.level=d.level||0;this.score=d.score||0;this.lives=d.lives??3;this.kills=d.kills||0;this.shots=d.shots||0;this.hits=d.hits||0;}
+ init(d){this.level=d.level||0;this.score=d.score||0;this.lives=d.lives??3;this.kills=d.kills||0;this.shots=d.shots||0;this.hits=d.hits||0;this.resume=d.resume||null;}
  create(){
   const L=LEVELS[this.level]; this.L=L;
-  this.hp=3;this.weapon='rifle';this.facing=1;this.invulnUntil=0;this.lastShot=0;
+  this.hp=this.resume?this.resume.hp:3;this.weapon=this.resume?this.resume.weapon:'rifle';this.facing=1;this.invulnUntil=0;this.lastShot=0;
   this.bossActive=false;this.bossDead=false;this.over=false;this.dying=false;this.pose='';
   this.coyoteUntil=0;this.jumpBufferUntil=0;this.wasGround=false;this.dropUntil=0;this.landAt=0;this.recoilUntil=0;
   this.physics.world.setBounds(0,0,L.world,H+240);
@@ -129,7 +133,7 @@ class Play extends Phaser.Scene{
   L.decor.forEach(([x,kind])=>this.add.image(x,GROUND-42,kind).setScale(.6).setDepth(-1).setAlpha(.95));
   this.lastSafeX=120;
   // hero — normalized 360x320 frames, feet baseline aligned
-  this.hero=this.physics.add.sprite(120,GROUND-80,'hero-idle').setScale(.75).setDepth(5);
+  this.hero=this.physics.add.sprite(this.resume?this.resume.x:120,GROUND-80,'hero-idle').setScale(.75).setDepth(5);
   this.setHeroBody(false);
   this.hero.setCollideWorldBounds(true); this.hero.body.setMaxVelocity(320,900);
   this.physics.add.collider(this.hero,this.groundBodies);
@@ -182,16 +186,16 @@ class Play extends Phaser.Scene{
   const hud=(x,y,s,size=20,color='#fff')=>this.add.text(x,y,s,{fontFamily:'Arial Black,Arial',fontSize:size+'px',color,stroke:'#000',strokeThickness:5}).setScrollFactor(0).setDepth(50);
   this.hudScore=hud(18,12,'SCORE 0'); this.hudHp=hud(18,42,'♥♥♥',22,'#ff8a80');
   this.hudWeapon=hud(18,74,'RIFLE',16,'#ffe9a8');
-  hud(W-18,12,L.name,16,'#b7ffb0').setOrigin(1,0);
+  this.hudLevel=hud(W-82,12,L.name,16,'#b7ffb0').setOrigin(1,0);
   this.bossBarBg=this.add.rectangle(W/2,32,420,18,0x000000,.65).setScrollFactor(0).setDepth(50).setVisible(false);
   this.bossBar=this.add.rectangle(W/2-206,32,412,12,0xe53935).setScrollFactor(0).setDepth(51).setOrigin(0,.5).setVisible(false);
   this.bossLabel=hud(W/2,50,'',15,'#ffb3ab').setOrigin(.5,0);
   const banner=hud(W/2,150,L.name,40,'#ffd23e').setOrigin(.5);
   this.tweens.add({targets:banner,alpha:0,delay:1500,duration:700,onComplete:()=>banner.destroy()});
   if(isTouch){
-    const pb=this.add.circle(W-42,86,24,0x000000,.4).setScrollFactor(0).setDepth(60).setInteractive();
-    this.add.text(W-42,86,'❚❚',{fontSize:'16px',color:'#fff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
-    pb.on('pointerdown',pause);
+    this.pauseBtn=this.add.circle(W-42,124,24,0x000000,.4).setScrollFactor(0).setDepth(60).setInteractive();
+    this.pauseTxt=this.add.text(W-42,124,'❚❚',{fontSize:'16px',color:'#fff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
+    this.pauseBtn.on('pointerdown',pause);
   }
   this.updateHud();
   window.RS={scene:this,state:()=>({screen:'play',version:VERSION,level:this.level,
@@ -199,7 +203,18 @@ class Play extends Phaser.Scene{
     hp:this.hp,lives:this.lives,score:this.score,kills:this.kills,weapon:this.weapon,
     enemies:this.enemies.countActive(),bossActive:this.bossActive,
     bossHp:this.boss&&this.boss.active?this.boss.getData('hp'):null,bossDead:this.bossDead,over:this.over,
-    musicVol:this.music.volume,muted:this.sound.mute,fps:Math.round(this.game.loop.actualFps)})};
+    musicVol:this.music.volume,viewW:W,viewH:H,muted:this.sound.mute,fps:Math.round(this.game.loop.actualFps)})};
+ }
+ layout(){ if(this.bgTile){this.bgTile.setPosition(W/2,H/2);this.bgTile.setSize(W,H);}
+  if(this.hudLevel)this.hudLevel.setPosition(W-82,12);
+  if(this.bossBarBg)this.bossBarBg.setPosition(W/2,32);
+  if(this.bossBar)this.bossBar.setPosition(W/2-206,32);
+  if(this.bossLabel)this.bossLabel.setPosition(W/2,50);
+  if(this.pauseBtn)this.pauseBtn.setPosition(W-42,124);
+  if(this.pauseTxt)this.pauseTxt.setPosition(W-42,124);
+  (this.touchBtns||[]).forEach(b=>{if(b.ax){b.c.setPosition(b.ax(),b.ay());b.t.setPosition(b.ax(),b.ay());}});
+  if(this.cameras&&this.L)this.cameras.main.setBounds(this.bossActive?this.L.world-W:0,0,this.bossActive?W:this.L.world,H);
+  if(this.physics&&this.L)this.physics.world.setBounds(0,0,this.L.world,H+240);
  }
  setHeroBody(crouch){
   if(this.crouchBody===crouch)return; this.crouchBody=crouch;
@@ -209,15 +224,15 @@ class Play extends Phaser.Scene{
  toggleMute(){this.sound.mute=!this.sound.mute;localStorage.setItem('rs-muted',this.sound.mute?'1':'0');}
  makeTouch(){
   if(!isTouch)return;
-  const btn=(x,y,label,key,r=36)=>{
+  this.touchBtns=[];const btn=(x,y,label,key,r=36,ax=null,ay=null)=>{
     const c=this.add.circle(x,y,r,0x000000,.34).setStrokeStyle(2,0xffffff,.35).setScrollFactor(0).setDepth(60).setInteractive();
-    this.add.text(x,y,label,{fontSize:label.length>2?'15px':'22px',color:'#fff',fontFamily:'Arial Black'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
+    const tx=this.add.text(x,y,label,{fontSize:label.length>2?'15px':'22px',color:'#fff',fontFamily:'Arial Black'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
     const on=p=>{this.touch[key]=true;c.setFillStyle(0xffd23e,.45);if(key==='jump')this.jumpBufferUntil=this.time.now+140;};
     const off=()=>{this.touch[key]=false;c.setFillStyle(0x000000,.34);};
-    c.on('pointerdown',on);c.on('pointerup',off);c.on('pointerout',off);c.on('pointerupoutside',off);
+    c.on('pointerdown',on);c.on('pointerup',off);c.on('pointerout',off);c.on('pointerupoutside',off);this.touchBtns.push({c,t:tx,ax,ay,x,y});
   };
-  btn(62,H-62,'◀','left');btn(158,H-62,'▶','right');btn(110,H-150,'▲','up',32);btn(110,H-222,'▼','down',32);
-  btn(W-62,H-62,'FIRE','fire',42);btn(W-168,H-62,'JUMP','jump',42);
+  btn(62,H-62,'◀','left',36,()=>62,()=>H-62);btn(158,H-62,'▶','right',36,()=>158,()=>H-62);btn(110,H-150,'▲','up',32,()=>110,()=>H-150);btn(110,H-222,'▼','down',32,()=>110,()=>H-222);
+  btn(W-62,H-62,'FIRE','fire',42,()=>W-62,()=>H-62);btn(W-168,H-62,'JUMP','jump',42,()=>W-168,()=>H-62);
  }
  updateHud(){
   this.hudScore.setText('SCORE '+this.score+'   LIVES '+Math.max(0,this.lives));
@@ -563,7 +578,7 @@ class End extends Phaser.Scene{
  create(){
   this.add.image(W/2,H/2,this.won?'bg-jungle':'bg-city').setDisplaySize(W,H);
   this.add.rectangle(W/2,H/2,W,H,0x000000,.55);
-  const hero=this.add.sprite(215,400,this.won?'hero-idle':'hero-death').setScale(.82);
+  const hero=this.add.sprite(W*.2,400,this.won?'hero-idle':'hero-death').setScale(.82);
   if(this.won)this.tweens.add({targets:hero,y:392,duration:500,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   const t=(y,s,size,color='#fff')=>this.add.text(W/2,y,s,{fontFamily:'Arial Black,Arial',fontSize:size+'px',color,stroke:'#000',strokeThickness:6,align:'center'}).setOrigin(.5);
   t(128,this.won?'MISSION COMPLETE!':'GAME OVER',54,this.won?'#ffd23e':'#ff8a80');
@@ -576,12 +591,37 @@ class End extends Phaser.Scene{
   btn.on('pointerdown',again);
   this.input.keyboard.once('keydown-SPACE',again);
   this.input.keyboard.once('keydown-ENTER',again);
-  t(478,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',15,'#cfd8dc');
+  t(H-62,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',15,'#cfd8dc');
   window.RS={scene:this,state:()=>({screen:'end',won:this.won,score:this.score,kills:this.kills})};
  }
 }
-new Phaser.Game({type:Phaser.CANVAS,parent:'wrap',width:W,height:H,backgroundColor:'#071008',
- scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+const game=new Phaser.Game({type:Phaser.CANVAS,parent:'wrap',width:W,height:H,backgroundColor:'#071008',
+ scale:{mode:Phaser.Scale.EXPAND,autoCenter:Phaser.Scale.NO_CENTER,parent:'wrap',fullscreenTarget:'wrap'},
  fps:{target:60,forceSetTimeOut:false},
  physics:{default:'arcade',arcade:{gravity:{y:1280},debug:false}},
  scene:[Boot,Title,Play,Pause,End]});
+
+// Full-screen responsive: EXPAND fills viewport (no black bars); layout on resize/orientation/fullscreen.
+let resizeTimer=null,lastW=W,lastH=H;
+function onResize(){
+ const gs=game.scale.gameSize; const nw=Math.round(gs.width),nh=Math.round(gs.height);
+ if(Math.abs(nw-lastW)<4&&Math.abs(nh-lastH)<4)return;
+ const hChanged=Math.abs(nh-lastH)>=4; lastW=nw;lastH=nh; W=nw;H=nh;GROUND=H-62;
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(()=>{
+  const play=game.scene.getScene('play');
+  if(play&&play.scene.isActive()){
+   if(hChanged&&play.hero&&!play.over){ // terrain anchored to GROUND: restart preserving progress
+    play.scene.restart({level:play.level,score:play.score,lives:play.lives,kills:play.kills,shots:play.shots,hits:play.hits,
+     resume:{x:Math.max(120,Math.min(play.hero.x,play.L.world-400)),hp:play.hp,weapon:play.weapon}});
+   }else if(play.layout)play.layout();
+  }
+  ['title','end'].forEach(k=>{const sc=game.scene.getScene(k);if(sc&&sc.scene.isActive())sc.scene.restart(sc.won!==undefined?{won:sc.won,score:sc.score,kills:sc.kills,shots:sc.shots,hits:sc.hits}:undefined);});
+ },180);
+}
+game.scale.on(Phaser.Scale.Events.RESIZE,onResize);
+const refresh=()=>{try{game.scale.refresh();}catch(e){}};
+addEventListener('resize',refresh); addEventListener('orientationchange',()=>setTimeout(refresh,120));
+document.addEventListener('fullscreenchange',()=>setTimeout(refresh,80));
+if(window.visualViewport)visualViewport.addEventListener('resize',refresh);
+window.RS_GAME=game;

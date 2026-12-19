@@ -5,8 +5,11 @@
 <title>RIMBA STRIKE — Jungle Run-and-Gun</title>
 <style>
  html,body{margin:0;padding:0;background:#071008;height:100%;overflow:hidden;font-family:system-ui,sans-serif;overscroll-behavior:none}
- #wrap{display:flex;align-items:center;justify-content:center;height:100dvh;width:100dvw}
- canvas{max-width:100dvw;max-height:100dvh;touch-action:none;-webkit-tap-highlight-color:transparent}
+ #wrap{position:fixed;inset:0;height:100dvh;width:100dvw;background:#071008}
+ #wrap:fullscreen{width:100%;height:100%}
+ canvas{display:block;width:100%!important;height:100%!important;touch-action:none;-webkit-tap-highlight-color:transparent}
+ #fsbtn{position:fixed;z-index:60;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,210,62,.85);background:rgba(0,0,0,.45);color:#ffd23e;font-size:22px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #fsbtn:active{background:rgba(255,210,62,.5)}
  #rotate{display:none;position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 40%,#1d3a1e,#071008 75%);color:#fff;
   align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;box-sizing:border-box}
  #rotate .phone{font-size:76px;animation:tilt 1.4s ease-in-out infinite}
@@ -16,7 +19,18 @@
  @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
 </style></head><body>
 <div id="wrap"></div>
+<button id="fsbtn" aria-label="Fullscreen" title="Fullscreen">⛶</button>
 <div id="rotate"><div class="phone">📱</div><h1>PUTAR HP-MU</h1><p>RIMBA STRIKE dimainkan <b>landscape</b> (HP miring) biar full layar. Putar HP-mu sekarang.</p></div>
 <script src="phaser.min.js"></script>
-<script src="game.js?v=2"></script>
+<script src="game.js?v=3"></script>
+<script>
+(function(){var b=document.getElementById('fsbtn');
+ function sync(){b.textContent=document.fullscreenElement?'✕':'⛶';}
+ b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
+  try{if(document.fullscreenElement){document.exitFullscreen();}
+  else{var el=document.documentElement;var p=el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):null;
+   if(p&&p.catch)p.catch(function(){});
+   try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){});}catch(_){}}}catch(_){}});
+ document.addEventListener('fullscreenchange',sync);sync();})();
+</script>
 </body></html>
