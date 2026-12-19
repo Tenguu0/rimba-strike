@@ -1,5 +1,5 @@
 // RIMBA STRIKE v2 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
-let W=960,H=540,GROUND=478; const VERSION='v3';
+let W=960,H=540,GROUND=478; const VERSION='v4';
 function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
  if(ar>=16/9){H=540;W=Math.min(1500,Math.max(960,Math.round(540*ar)));}else{W=960;H=Math.min(760,Math.max(540,Math.round(960/ar)));}
  GROUND=H-62; return{w:W,h:H};}
@@ -21,6 +21,67 @@ function goLandscape(){
  try{const el=document.documentElement; if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(e){}
  try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
 }
+
+// Urutan wajib Zulfan 21:46: logo -> loading -> cutscene -> lobby -> gameplay
+class Logo extends Phaser.Scene{
+ constructor(){super('logo');}
+ create(){
+  this.cameras.main.setBackgroundColor('#071008');
+  const g=this.add.graphics();
+  g.fillStyle(0x1d3a1e,1);g.fillCircle(W/2,H/2-40,120);
+  g.lineStyle(6,0xffd23e,1);g.strokeCircle(W/2,H/2-40,120);
+  g.fillStyle(0x8bc34a,1);g.fillTriangle(W/2-70,H/2+30,W/2-20,H/2-110,W/2+10,H/2+30);
+  g.fillStyle(0x2d4a22,1);g.fillTriangle(W/2-10,H/2+30,W/2+45,H/2-85,W/2+80,H/2+30);
+  g.fillStyle(0xffd23e,1);g.fillCircle(W/2+52,H/2-92,20);
+  const t=(y,txt,size,color)=>this.add.text(W/2,y,txt,{fontFamily:'Arial Black,Arial',fontSize:size+'px',color,stroke:'#000',strokeThickness:6,align:'center'}).setOrigin(.5);
+  const name=t(H/2+118,'RIMBA STRIKE',52,'#ffd23e');
+  const sub=t(H/2+162,'TENGUU_0  •  MUSE.AI',18,'#b7ffb0');
+  [g,name,sub].forEach(o=>o.setAlpha(0));
+  this.tweens.add({targets:[g,name,sub],alpha:1,duration:550,ease:'Sine.easeOut'});
+  this.tweens.add({targets:name,scale:1.06,duration:700,yoyo:true,ease:'Sine.easeInOut'});
+  window.RS={scene:this,state:()=>({screen:'logo',version:VERSION,viewW:W,viewH:H})};
+  const next=()=>{if(!this.done){this.done=true;this.cameras.main.fadeOut(280,0,0,0);this.time.delayedCall(300,()=>this.scene.start('boot'));}};
+  this.time.delayedCall(1700,next);
+  this.input.once('pointerdown',next);
+ }
+}
+class Cutscene extends Phaser.Scene{
+ constructor(){super('cutscene');}
+ create(){
+  this.panels=[
+   {bg:'bg-jungle',who:'RIMBA KAPUAS — DAWN',line:'The jungle radio went silent at sunrise.\nOne runner answered the call.',hero:true},
+   {bg:'bg-jungle',who:'SOLDIERS OF THE PORT',line:'“Hold the river! The Guardian wakes\nwhen the bridge falls!”',boss:true},
+   {bg:'bg-city',who:'PELABUHAN SENJA',line:'Beyond the trees, the port mech waits.\nRun. Jump. Strike.',hero:true,boss:true}];
+  this.i=0;this.done=false;
+  this.bgImg=this.add.image(W/2,H/2,'bg-jungle').setDisplaySize(W,H);
+  this.add.rectangle(W/2,H/2,W,H,0x000000,.34);
+  this.heroSpr=this.add.sprite(W*.22,H-150,'hero-idle').setScale(.95);
+  this.bossSpr=this.add.sprite(W*.78,H-168,'boss').setScale(1.02);this.bossSpr.play('bossidle');
+  this.add.rectangle(W/2,H-72,W,144,0x000000,.72);
+  this.who=this.add.text(36,H-128,'',{fontFamily:'Arial Black,Arial',fontSize:'20px',color:'#ffd23e',stroke:'#000',strokeThickness:4});
+  this.line=this.add.text(36,H-98,'',{fontFamily:'Arial',fontSize:'23px',color:'#fff',stroke:'#000',strokeThickness:3,lineSpacing:6});
+  const skip=this.add.rectangle(W-196,44,128,44,0x000000,.55).setStrokeStyle(2,0xffd23e).setInteractive({useHandCursor:true});
+  this.add.text(W-196,44,'SKIP ▶▶',{fontFamily:'Arial Black,Arial',fontSize:'18px',color:'#ffd23e'}).setOrigin(.5);
+  skip.on('pointerdown',(p)=>{p.event&&p.event.stopPropagation&&p.event.stopPropagation();this.finish();});
+  this.hint=this.add.text(W-36,H-30,'TAP ▶',{fontFamily:'Arial Black,Arial',fontSize:'16px',color:'#b7ffb0'}).setOrigin(1,.5);
+  this.show(0);
+  this.input.on('pointerdown',(p)=>{if(p.x>W-270&&p.y<80)return;this.next();});
+  this.input.keyboard.on('keydown-SPACE',()=>this.next());
+  this.input.keyboard.on('keydown-ENTER',()=>this.next());
+  window.RS={scene:this,state:()=>({screen:'cutscene',panel:this.i,version:VERSION,viewW:W,viewH:H})};
+ }
+ show(i){
+  const p=this.panels[i];this.i=i;
+  this.bgImg.setTexture(p.bg).setDisplaySize(W,H);
+  this.heroSpr.setVisible(!!p.hero);this.bossSpr.setVisible(!!p.boss);
+  this.who.setText(p.who);this.line.setText(p.line);
+  this.cameras.main.flash(180,0,0,0);
+  clearTimeout(this._auto);this._auto=setTimeout(()=>this.next(),3400);
+ }
+ next(){if(this.done)return;if(this.i>=this.panels.length-1)this.finish();else this.show(this.i+1);}
+ finish(){if(this.done)return;this.done=true;clearTimeout(this._auto);this.scene.start('title');}
+}
+
 class Boot extends Phaser.Scene{
  constructor(){super('boot');}
  preload(){
@@ -30,10 +91,16 @@ class Boot extends Phaser.Scene{
    'crate','barrel','sandbag','spikes','bridge','rock','barrier','sign']
    .forEach(k=>this.load.image(k,a+k+'.png'));
   this.load.image('bg-jungle',a+'bg-jungle.jpg'); this.load.image('bg-city',a+'bg-city.jpg');
-  ['music','shoot','boom','jump','hurt','power'].forEach(k=>this.load.audio(k,a+k+'.wav'));
-  const bar=this.add.rectangle(W/2,H/2,420,18,0x223322); const fill=this.add.rectangle(W/2-208,H/2,4,12,0xffd23e).setOrigin(0,.5);
-  this.add.text(W/2,H/2-44,'RIMBA STRIKE',{fontFamily:'Arial Black,Arial',fontSize:'34px',color:'#ffd23e'}).setOrigin(.5);
-  this.load.on('progress',p=>fill.width=416*p);
+  ['music','shoot','boom','jump','hurt','power','voice-start','voice-boss','voice-clear','voice-win','voice-hurt','voice-power'].forEach(k=>this.load.audio(k,a+k+'.wav'));
+  this.cameras.main.setBackgroundColor('#071008');
+  this.add.text(W/2,H/2-96,'RIMBA STRIKE',{fontFamily:'Arial Black,Arial',fontSize:'40px',color:'#ffd23e',stroke:'#000',strokeThickness:6}).setOrigin(.5);
+  this.add.text(W/2,H/2-52,'LOADING THE JUNGLE…',{fontFamily:'Arial Black,Arial',fontSize:'18px',color:'#b7ffb0'}).setOrigin(.5);
+  const bar=this.add.rectangle(W/2,H/2,460,22,0x223322).setStrokeStyle(2,0xffd23e); const fill=this.add.rectangle(W/2-226,H/2,4,14,0xffd23e).setOrigin(0,.5);
+  const pct=this.add.text(W/2,H/2+42,'0%',{fontFamily:'Arial Black,Arial',fontSize:'20px',color:'#fff'}).setOrigin(.5);
+  const tips=['TIP: Aim up + fire for drones.','TIP: Barrels explode — use them.','TIP: Crouch under turret fire.','TIP: Bridges and movers cross the pits.'];
+  this.add.text(W/2,H-64,tips[Math.floor(Math.random()*tips.length)],{fontFamily:'Arial',fontSize:'17px',color:'#ffe9a8'}).setOrigin(.5);
+  this.load.on('progress',p=>{fill.width=452*p;pct.setText(Math.round(p*100)+'%');});
+  window.RS={scene:this,state:()=>({screen:'loading',version:VERSION,viewW:W,viewH:H})};
  }
  create(){
   const g=this.make.graphics({x:0,y:0},false);
@@ -47,7 +114,7 @@ class Boot extends Phaser.Scene{
   if(!A.exists('erun'))A.create({key:'erun',frames:[{key:'soldier0'},{key:'soldier1'}],frameRate:10,repeat:-1});
   if(!A.exists('bossidle'))A.create({key:'bossidle',frames:[{key:'boss'},{key:'boss-stomp'}],frameRate:2.2,repeat:-1});
   this.sound.mute=localStorage.getItem('rs-muted')==='1';
-  this.scene.start('title');
+  this.scene.start('cutscene');
  }
 }
 class Title extends Phaser.Scene{
@@ -65,14 +132,21 @@ class Title extends Phaser.Scene{
   const btn=this.add.rectangle(W/2,292,300,60,0xc62828).setStrokeStyle(3,0xffd23e).setInteractive({useHandCursor:true});
   t(W/2,292,'▶  START MISSION',26);
   btn.on('pointerover',()=>btn.setFillStyle(0xe53935)); btn.on('pointerout',()=>btn.setFillStyle(0xc62828));
-  btn.on('pointerdown',()=>this.start());
-  this.input.keyboard.once('keydown-SPACE',()=>this.start());
-  this.input.keyboard.once('keydown-ENTER',()=>this.start());
+  btn.on('pointerdown',()=>this.start(0));
+  this.input.keyboard.once('keydown-SPACE',()=>this.start(0));
+  this.input.keyboard.once('keydown-ENTER',()=>this.start(0));
+  t(W/2,348,'— LOBBY —',18,'#b7ffb0');
+  const mkBtn=(x,y,w,label,fn)=>{const b=this.add.rectangle(x,y,w,46,0x274d27).setStrokeStyle(2,0xffd23e).setInteractive({useHandCursor:true});
+   t(x,y,label,17);b.on('pointerover',()=>b.setFillStyle(0x356b35));b.on('pointerout',()=>b.setFillStyle(0x274d27));b.on('pointerdown',fn);return b;};
+  mkBtn(W/2-170,398,300,'🌴 LEVEL 1 — RIMBA',()=>this.start(0));
+  mkBtn(W/2+170,398,300,'⚓ LEVEL 2 — PORT',()=>this.start(1));
+  mkBtn(W-196,44,128,'🎬 STORY',()=>this.scene.start('cutscene'));
+  const muteBtn=mkBtn(92,44,128,this.sound.mute?'🔇 MUTED':'🔊 SOUND',()=>{this.sound.mute=!this.sound.mute;localStorage.setItem('rs-muted',this.sound.mute?'1':'0');this.scene.restart();});
   t(W/2,H-88,isTouch?'Landscape • Left: move/aim • Right: JUMP + FIRE':'Move: ←→/AD   Aim: ↑↓   Jump: SPACE/Z   Fire: X/J   Pause: P   Mute: M',17,'#ffe9a8');
   t(W/2,H-48,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',14,'#cfd8dc');
-  window.RS={scene:this,state:()=>({screen:'title',version:VERSION,viewW:W,viewH:H})};
+  window.RS={scene:this,state:()=>({screen:'lobby',version:VERSION,viewW:W,viewH:H})};
  }
- start(){ goLandscape(); this.scene.start('play',{level:0,score:0,lives:3,kills:0,shots:0,hits:0}); }
+ start(level=0){ goLandscape(); this.scene.start('play',{level,score:0,lives:3,kills:0,shots:0,hits:0}); }
 }
 class Play extends Phaser.Scene{
  constructor(){super('play');}
@@ -144,7 +218,7 @@ class Play extends Phaser.Scene{
     if(this.time.now<this.dropUntil)return false;
     return h.body.velocity.y>=-10 && (h.body.bottom-p.body.top)<28;
   });
-  this.cameras.main.startFollow(this.hero,true,.14,.14); this.cameras.main.setDeadzone(200,110);
+  this.cameras.main.startFollow(this.hero,true,.14,.14); this.cameras.main.setDeadzone(200,110); this.cameras.main.setFollowOffset(-70,0);
   this.bullets=this.physics.add.group({maxSize:70});
   this.ebullets=this.physics.add.group({maxSize:70});
   this.enemies=this.physics.add.group();
@@ -181,8 +255,11 @@ class Play extends Phaser.Scene{
   this.events.once('shutdown',()=>document.removeEventListener('visibilitychange',this.onVis));
   // audio — backsound prominent, sfx below it (Zulfan 20:32)
   this.music=this.sound.add('music',{loop:true,volume:.82}); this.music.play();
-  this.sfx={}; ['shoot','boom','jump','hurt','power'].forEach(k=>
-    this.sfx[k]=this.sound.add(k,{volume:{shoot:.34,boom:.4,jump:.3,hurt:.34,power:.32}[k]}));
+  this.sfx={}; ['shoot','boom','jump','hurt','power'].forEach(k=>{
+    const sv={shoot:.34,boom:.4,jump:.3,hurt:.34,power:.32}[k];this.sfx[k]=this.sound.add(k,{volume:sv});this.sfx[k].setVolume(sv);});
+  this.voice={}; ['start','boss','clear','win','hurt','power'].forEach(k=>{this.voice[k]=this.sound.add('voice-'+k,{volume:.62});this.voice[k].setVolume(.62);});
+  this.lastVoiceAt=0;
+  if(!this.resume)this.time.delayedCall(350,()=>this.playVoice('start'));
   const hud=(x,y,s,size=20,color='#fff')=>this.add.text(x,y,s,{fontFamily:'Arial Black,Arial',fontSize:size+'px',color,stroke:'#000',strokeThickness:5}).setScrollFactor(0).setDepth(50);
   this.hudScore=hud(18,12,'SCORE 0'); this.hudHp=hud(18,42,'♥♥♥',22,'#ff8a80');
   this.hudWeapon=hud(18,74,'RIFLE',16,'#ffe9a8');
@@ -203,8 +280,19 @@ class Play extends Phaser.Scene{
     hp:this.hp,lives:this.lives,score:this.score,kills:this.kills,weapon:this.weapon,
     enemies:this.enemies.countActive(),bossActive:this.bossActive,
     bossHp:this.boss&&this.boss.active?this.boss.getData('hp'):null,bossDead:this.bossDead,over:this.over,
-    musicVol:this.music.volume,viewW:W,viewH:H,muted:this.sound.mute,fps:Math.round(this.game.loop.actualFps)})};
+    musicVol:this.music.volume,voiceVol:this.voice?this.voice.start.volume:0,sfxVol:this.sfx?this.sfx.shoot.volume:0,viewW:W,viewH:H,muted:this.sound.mute,fps:Math.round(this.game.loop.actualFps)})};
  }
+ playVoice(k){const v=this.voice&&this.voice[k];if(!v||this.sound.mute)return;
+  if(this.time.now-this.lastVoiceAt<700&&k==='hurt')return; this.lastVoiceAt=this.time.now;
+  Object.values(this.voice).forEach(o=>o.isPlaying&&o.stop());
+  if(this.music)this.tweens.add({targets:this.music,volume:.42,duration:120});
+  v.play();
+  v.once('complete',()=>{if(this.music&&this.music.isPlaying)this.tweens.add({targets:this.music,volume:.82,duration:350});});
+ }
+ hitstop(ms){if(this._hitstop)return;this._hitstop=true;this.physics.world.timeScale=6;
+  setTimeout(()=>{this.physics.world.timeScale=1;this._hitstop=false;},ms);}
+ scorePop(x,y,txt){const t=this.add.text(x,y,txt,{fontFamily:'Arial Black',fontSize:'19px',color:'#ffe082',stroke:'#000',strokeThickness:4}).setOrigin(.5).setDepth(20);
+  this.tweens.add({targets:t,y:y-46,alpha:0,duration:750,onComplete:()=>t.destroy()});}
  layout(){ if(this.bgTile){this.bgTile.setPosition(W/2,H/2);this.bgTile.setSize(W,H);}
   if(this.hudLevel)this.hudLevel.setPosition(W-82,12);
   if(this.bossBarBg)this.bossBarBg.setPosition(W/2,32);
@@ -276,7 +364,7 @@ class Play extends Phaser.Scene{
   const shell=this.add.image(this.hero.x,this.hero.y-30,'dust').setTint(0xffd23e).setDepth(7);
   this.tweens.add({targets:shell,x:shell.x-this.facing*26,y:shell.y+34,rotation:3,alpha:0,duration:380,onComplete:()=>shell.destroy()});
   this.recoilUntil=time+90;
-  this.sfx.shoot.play();
+  this.sfx.shoot.play({rate:.94+Math.random()*.12,volume:.34});
  }
  spawn(kind,x){
   let e; const lvl=this.level;
@@ -289,7 +377,7 @@ class Play extends Phaser.Scene{
     const hp=48+lvl*36;
     e.setData({kind,hp,maxHp:hp,score:2000,nextShot:this.time.now+1300,summonAt:0});
     e.setImmovable(true);e.body.setAllowGravity(false);e.setPushable(false);
-    e.play('bossidle'); this.boss=e; this.bossActive=true;
+    e.play('bossidle'); this.boss=e; this.bossActive=true; this.playVoice('boss');
     this.bossBarBg.setVisible(true);this.bossBar.setVisible(true);
     this.bossLabel.setText(lvl===0?'⚠ RIMBA GUARDIAN ⚠':'⚠ PORT MECH — FINAL BOSS ⚠');
     this.cameras.main.shake(420,.006);
@@ -333,7 +421,7 @@ class Play extends Phaser.Scene{
  killEnemy(e,byPlayer){
   if(!e.active||e.getData('dead'))return;
   const kind=e.getData('kind'); e.setData('dead',true);
-  if(byPlayer){this.score+=e.getData('score')||100;this.kills++;
+  if(byPlayer){this.score+=e.getData('score')||100;this.kills++;this.hitstop(kind==='boss'?90:38);
     const pop=this.add.text(e.x,e.y-64,'+'+(e.getData('score')||100),{fontFamily:'Arial Black',fontSize:'17px',color:'#ffd23e',stroke:'#000',strokeThickness:4}).setOrigin(.5).setDepth(20);
     this.tweens.add({targets:pop,y:pop.y-42,alpha:0,duration:800,onComplete:()=>pop.destroy()});
   }
@@ -381,7 +469,7 @@ class Play extends Phaser.Scene{
   if(!p.active)return;
   this.weapon=p.getData('weapon');
   const label=p.getData('label'); if(label)label.destroy();
-  p.destroy(); this.sfx.power.play(); this.score+=250; this.updateHud();
+  p.destroy(); this.sfx.power.play(); this.playVoice('power'); this.score+=250; this.updateHud();
   const t=this.add.text(this.hero.x,this.hero.y-112,this.weapon.toUpperCase()+'!',{fontFamily:'Arial Black',fontSize:'23px',color:'#ffd23e',stroke:'#000',strokeThickness:5}).setOrigin(.5).setDepth(20);
   this.tweens.add({targets:t,y:t.y-52,alpha:0,duration:1100,onComplete:()=>t.destroy()});
  }
@@ -401,7 +489,7 @@ class Play extends Phaser.Scene{
  hurtHero(){
   const now=this.time.now;
   if(this.over||this.dying||now<this.invulnUntil)return;
-  this.invulnUntil=now+1350; this.hp--; this.weapon='rifle'; this.sfx.hurt.play(); this.updateHud();
+  this.invulnUntil=now+1350; this.hp--; this.weapon='rifle'; this.sfx.hurt.play(); this.playVoice('hurt'); if(navigator.vibrate)navigator.vibrate(45); this.updateHud();
   this.hero.setTintFill(0xff5252); this.cameras.main.shake(170,.007);
   this.hero.setVelocity(-this.facing*150,-260);
   this.time.delayedCall(90,()=>this.hero.active&&this.hero.clearTint());
@@ -421,7 +509,7 @@ class Play extends Phaser.Scene{
   });
  }
  levelClear(){
-  if(this.over)return; this.over=true;
+  if(this.over)return; this.over=true; this.playVoice(this.level===0?'clear':'win'); this.hitstop(90);
   const banner=this.add.text(W/2,190,this.level===0?'LEVEL CLEAR!':'FINAL BOSS DOWN!',{fontFamily:'Arial Black',fontSize:'46px',color:'#ffd23e',stroke:'#000',strokeThickness:7})
     .setOrigin(.5).setScrollFactor(0).setDepth(55);
   this.time.delayedCall(1500,()=>{
@@ -466,7 +554,8 @@ class Play extends Phaser.Scene{
       else{h.setVelocityY(-635);this.sfx.jump.play();this.jumpBufferUntil=0;this.coyoteUntil=0;this.dust(h.x,h.body.bottom,4);}
     }
     if(!inp.jumpHeld&&h.body.velocity.y<-400)h.setVelocityY(-400); // gentle variable jump
-    h.setFlipX(this.facing<0);
+    h.body.setGravityY(h.body.velocity.y>60?620:0); // fall heavier than rise (game-feel ref)
+    h.setFlipX(this.facing<0); this.cameras.main.followOffset.x=Phaser.Math.Linear(this.cameras.main.followOffset.x,-this.facing*70,.045);
     const moving=inp.left||inp.right;
     if(crouch)this.setPose('crouch','hero-crouch');
     else if(!onGround)this.setPose(h.body.velocity.y<40?'jump':'fall',h.body.velocity.y<40?'hero-jump':'hero-fall');
@@ -599,7 +688,7 @@ const game=new Phaser.Game({type:Phaser.CANVAS,parent:'wrap',width:W,height:H,ba
  scale:{mode:Phaser.Scale.EXPAND,autoCenter:Phaser.Scale.NO_CENTER,parent:'wrap',fullscreenTarget:'wrap'},
  fps:{target:60,forceSetTimeOut:false},
  physics:{default:'arcade',arcade:{gravity:{y:1280},debug:false}},
- scene:[Boot,Title,Play,Pause,End]});
+ scene:[Logo,Boot,Cutscene,Title,Play,Pause,End]});
 
 // Full-screen responsive: EXPAND fills viewport (no black bars); layout on resize/orientation/fullscreen.
 let resizeTimer=null,lastW=W,lastH=H;
@@ -616,7 +705,7 @@ function onResize(){
      resume:{x:Math.max(120,Math.min(play.hero.x,play.L.world-400)),hp:play.hp,weapon:play.weapon}});
    }else if(play.layout)play.layout();
   }
-  ['title','end'].forEach(k=>{const sc=game.scene.getScene(k);if(sc&&sc.scene.isActive())sc.scene.restart(sc.won!==undefined?{won:sc.won,score:sc.score,kills:sc.kills,shots:sc.shots,hits:sc.hits}:undefined);});
+  ['logo','cutscene','title','end'].forEach(k=>{const sc=game.scene.getScene(k);if(sc&&sc.scene.isActive())sc.scene.restart(sc.won!==undefined?{won:sc.won,score:sc.score,kills:sc.kills,shots:sc.shots,hits:sc.hits}:undefined);});
  },180);
 }
 game.scale.on(Phaser.Scale.Events.RESIZE,onResize);
