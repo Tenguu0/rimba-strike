@@ -9,7 +9,7 @@
    9
   ],
   "checkpoints": 4,
-  "spawnGroups": 295,
+  "spawnGroups": 193,
   "boss": "guardian",
   "bossActive": true,
   "bossHp": 42
@@ -24,7 +24,7 @@
    10
   ],
   "checkpoints": 4,
-  "spawnGroups": 333,
+  "spawnGroups": 215,
   "boss": "crane",
   "bossActive": true,
   "bossHp": 51
@@ -39,7 +39,7 @@
    10
   ],
   "checkpoints": 4,
-  "spawnGroups": 370,
+  "spawnGroups": 240,
   "boss": "guardian",
   "bossActive": true,
   "bossHp": 60
@@ -54,7 +54,7 @@
    11
   ],
   "checkpoints": 4,
-  "spawnGroups": 408,
+  "spawnGroups": 262,
   "boss": "crane",
   "bossActive": true,
   "bossHp": 69
@@ -69,7 +69,7 @@
    12
   ],
   "checkpoints": 4,
-  "spawnGroups": 454,
+  "spawnGroups": 288,
   "boss": "guardian",
   "bossActive": true,
   "bossHp": 78
@@ -84,7 +84,7 @@
    13
   ],
   "checkpoints": 4,
-  "spawnGroups": 495,
+  "spawnGroups": 313,
   "boss": "crane",
   "bossActive": true,
   "bossHp": 87
@@ -99,7 +99,7 @@
    14
   ],
   "checkpoints": 4,
-  "spawnGroups": 544,
+  "spawnGroups": 343,
   "boss": "guardian",
   "bossActive": true,
   "bossHp": 96
@@ -114,7 +114,7 @@
    15
   ],
   "checkpoints": 4,
-  "spawnGroups": 594,
+  "spawnGroups": 368,
   "boss": "crane",
   "bossActive": true,
   "bossHp": 105
@@ -129,7 +129,7 @@
    15
   ],
   "checkpoints": 4,
-  "spawnGroups": 643,
+  "spawnGroups": 397,
   "boss": "guardian",
   "bossActive": true,
   "bossHp": 114
@@ -144,7 +144,7 @@
    16
   ],
   "checkpoints": 4,
-  "spawnGroups": 701,
+  "spawnGroups": 427,
   "boss": "crane",
   "bossActive": true,
   "bossHp": 123

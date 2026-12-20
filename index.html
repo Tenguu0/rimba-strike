@@ -23,13 +23,14 @@
  #rotate p{font-size:17px;margin:0;color:#d7e8d0;max-width:320px;line-height:1.45}
  @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
  @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}#fsbtn{display:none}}
+ @media (prefers-reduced-motion:reduce){#rotate .phone{animation:none}}
 </style></head><body>
 <div id="wrap"></div>
 <button id="fsbtn" aria-label="Fullscreen" title="Fullscreen">&#9974;</button>
 <div id="toast"></div>
 <div id="rotate"><div class="phone"></div><h1>PUTAR HP-MU</h1><p>RIMBA STRIKE dimainkan <b>landscape</b> (HP miring) biar full layar. Putar HP-mu sekarang.</p></div>
 <script src="phaser.min.js"></script>
-<script src="game.js?v=9"></script>
+<script src="game.js?v=10"></script>
 <script>
 (function(){var b=document.getElementById('fsbtn'),toast=document.getElementById('toast'),tt=null;
  function showToast(s){toast.textContent=s;toast.style.display='block';clearTimeout(tt);tt=setTimeout(function(){toast.style.display='none';},4200);}

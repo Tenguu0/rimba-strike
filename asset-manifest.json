@@ -1,1 +1,53 @@
-{"audio":{"music":"assets/music.mp3 96.4s loop, -13.6 LUFS-I, TP -1.34 dBTP (ffmpeg loudnorm measured)","sfx":"procedural WAV, peak-normalized to -14 dBFS; in-game volumes music .92 > voice .78 > sfx .42, voice ducks music to .38","voice":"16 Piper TTS lines (ryan=Arka, alan pitch-shifted=Kala, amy=narrator), about -17 LUFS-I each"},"characters":{"enemy":"soldier run x4 + kneel + death, drone, turret, POW tied/free","hero":"Arka, last runner of the Kapuas; frames run x4, idle, shoot, jump, fall, crouch, diag, up, death, grenade-throw","villain":"Warlord Kala; boss 1 Rimba Guardian (wakes/rises, stomp shockwave), boss 2 Kala's Crane Mech (mortar volley, shield phases, advance/retreat)"},"fonts":{"display":"BigShoulders-Bold (SIL OFL, assets/fonts/BigShoulders-OFL.txt)","ui":"InstrumentSans Regular/Bold (SIL OFL, assets/fonts/InstrumentSans-OFL.txt)"},"game":"RIMBA STRIKE","palette":["#071008","#ffd23e","#b7ffb0","#c62828","#274d27","#ffe9a8"],"screens":["logo","loading","cutscene-intro","lobby","gameplay L1","gameplay L2","pause","cutscene-ending","end"],"systems":["save/continue/checkpoint","level unlock","high score","grenades","POW rescue","weapon pickups","left-hand controls","fullscreen + iOS fallback"],"version":"v5","viewport":"landscape, Phaser Scale EXPAND, layout relative to H"}
+{
+ "audio": {
+  "music": "assets/music.mp3 96.4s loop, -13.6 LUFS-I, TP -1.34 dBTP (ffmpeg loudnorm measured)",
+  "sfx": "procedural WAV peak-normalized to -14 dBFS; v10 adds pop/hit/stage FFmpeg synth (sfxr-style sweeps/noise) + loudnorm, peak -14.0 dBFS measured; in-game music .92 > voice .78 > sfx .42",
+  "voice": "16 Piper TTS lines (ryan=Arka, alan pitch-shifted=Kala, amy=narrator), about -17 LUFS-I each"
+ },
+ "characters": {
+  "enemy": "soldier run x4 + kneel + death, drone, turret, POW tied/free",
+  "hero": "Arka, last runner of the Kapuas; frames run x4, idle, shoot, jump, fall, crouch, diag, up, death, grenade-throw",
+  "villain": "Warlord Kala; boss 1 Rimba Guardian (wakes/rises, stomp shockwave), boss 2 Kala's Crane Mech (mortar volley, shield phases, advance/retreat)"
+ },
+ "fonts": {
+  "display": "BigShoulders-Bold (SIL OFL, assets/fonts/BigShoulders-OFL.txt)",
+  "ui": "InstrumentSans Regular/Bold (SIL OFL, assets/fonts/InstrumentSans-OFL.txt)"
+ },
+ "game": "RIMBA STRIKE",
+ "palette": [
+  "#071008",
+  "#ffd23e",
+  "#b7ffb0",
+  "#c62828",
+  "#274d27",
+  "#ffe9a8"
+ ],
+ "screens": [
+  "logo",
+  "loading",
+  "cutscene-intro",
+  "lobby",
+  "gameplay stages 1-10",
+  "pause",
+  "cutscene-ending",
+  "end"
+ ],
+ "systems": [
+  "save/continue/checkpoint",
+  "level unlock",
+  "high score",
+  "grenades",
+  "POW rescue",
+  "weapon pickups",
+  "left-hand controls",
+  "fullscreen + iOS fallback",
+  "10 epic-long stages 32k-59k px, boss at far end",
+  "analog floating joystick + touch double jump",
+  "weapon buffs spread/rapid/laser + grenades",
+  "v10 juice: Phaser tweens Back/Cubic/Expo/Sine easeOut (easings.net/GSAP-Motion pola) recoil/hit-flash/capsule pop/stage transition",
+  "v10 Phaser particle emitters muzzle/hit/dust/explosion/splash capped, light-mode cut",
+  "accessibility: FLASH/SHAKE LOW toggle (lobby+pause), prefers-reduced-motion default, high-contrast HUD backing"
+ ],
+ "version": "v10",
+ "viewport": "landscape, Phaser Scale EXPAND, layout relative to H"
+}

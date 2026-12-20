@@ -1,7 +1,10 @@
-// RIMBA STRIKE v9 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
+// RIMBA STRIKE v10 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
+// v10 (skill baru 20 Des): easings.net/GSAP-Motion juice curves via Phaser tweens,
+// Phaser particle emitters (pola tsparticles, tanpa library baru), aksesibilitas
+// gameaccessibilityguidelines (kurangi flash/shake + kontras HUD), SFX FFmpeg synth.
 // Story: Arka, last runner of the Kapuas, vs Warlord Kala who seized Pelabuhan Senja
 // and woke the Rimba Guardian. Logo -> loading -> cutscene -> lobby -> gameplay.
-let W=960,H=540,GROUND=478; const VERSION='v9';
+let W=960,H=540,GROUND=478; const VERSION='v10';
 const FONT='BigShoulders',UIFONT='InstrumentSans';
 function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
  if(ar>=16/9){H=460;W=Math.min(990,Math.max(820,Math.round(460*ar)));}else{W=820;H=Math.min(590,Math.max(460,Math.round(820/ar)));}
@@ -38,11 +41,18 @@ const LEVELS=Array.from({length:10},(_,i)=>makeLevel(i));
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 const QC=new URLSearchParams(location.search).has('qc');
 // ---- save / progress ----
-const SAVE_KEY='rimba-strike-save-v9';
-function loadSave(){try{return Object.assign({unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false},
- JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v8')||localStorage.getItem('rimba-strike-save-v7')||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false};}}
+const SAVE_KEY='rimba-strike-save-v10';
+const PREF_REDUCED=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}})();
+function loadSave(){try{return Object.assign({unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false,reduceFlash:PREF_REDUCED,reduceShake:PREF_REDUCED},
+ JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v9')||localStorage.getItem('rimba-strike-save-v8')||localStorage.getItem('rimba-strike-save-v7')||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false,reduceFlash:PREF_REDUCED,reduceShake:PREF_REDUCED};}}
 let SAVE=loadSave();let LIGHT=false; // auto light mode for weak phones
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
+// Aksesibilitas (gameaccessibilityguidelines): kurangi flash/shake, default ikut
+// prefers-reduced-motion perangkat, bisa diubah di lobby/pause, tersimpan di save.
+const reduceFlash=()=>!!SAVE.reduceFlash, reduceShake=()=>!!SAVE.reduceShake;
+function camShake(scene,dur,intensity){if(reduceShake()){dur=Math.round(dur*.55);intensity*=.22;}
+ scene.cameras.main.shake(dur,intensity);}
+function camFlash(scene,dur,r,g,b){if(reduceFlash())return;scene.cameras.main.flash(dur,r,g,b);}
 function goLandscape(){
  try{const el=document.documentElement;const req=el.requestFullscreen||el.webkitRequestFullscreen;
   if(req&&!document.fullscreenElement){const p=req.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});}}catch(e){}
@@ -78,7 +88,7 @@ function mkButton(scene,x,y,w,h,label,fn,opts={}){
   .setStrokeStyle(2,opts.locked?0x777777:0xffd23e).setInteractive({useHandCursor:!opts.locked});
  const t=txt(scene,x,y,label,opts.size||20,opts.locked?'#9e9e9e':'#fff');
  if(!opts.locked){b.on('pointerover',()=>b.setFillStyle(0x356b35));b.on('pointerout',()=>b.setFillStyle(opts.color??0x274d27));
-  b.on('pointerdown',()=>{playSfx(scene,'click',.3);fn();});}
+  b.on('pointerdown',()=>{playSfx(scene,'click',.3);scene.tweens.add({targets:[b,t],scale:.94,duration:80,yoyo:true,ease:'Back.easeOut'});fn();});}
  return{b,t};
 }
 
@@ -95,8 +105,10 @@ class Logo extends Phaser.Scene{
   const sub=txt(this,W/2,H*.88,'TENGUU_0  •  MUSE.AI',Math.round(H*.034),'#b7ffb0',UIFONT);
   const tap=txt(this,W/2,H*.95,'TAP TO START',Math.round(H*.032),'#ffe9a8');
   [emblem,name,sub].forEach(o=>o.setAlpha(0));
-  this.tweens.add({targets:[emblem,name,sub],alpha:1,duration:600,ease:'Sine.easeOut'});
-  this.tweens.add({targets:emblem,scaleX:emblem.scaleX*1.04,scaleY:emblem.scaleY*1.04,duration:900,yoyo:true,ease:'Sine.easeInOut'});
+  const esx=emblem.scaleX,esy=emblem.scaleY;emblem.setScale(esx*.8,esy*.8);
+  this.tweens.add({targets:emblem,alpha:1,scaleX:esx,scaleY:esy,duration:650,ease:'Back.easeOut',
+   onComplete:()=>this.tweens.add({targets:emblem,scaleX:esx*1.04,scaleY:esy*1.04,duration:900,yoyo:true,ease:'Sine.easeInOut'})});
+  this.tweens.add({targets:[name,sub],alpha:1,duration:600,delay:150,ease:'Cubic.easeOut'});
   this.tweens.add({targets:tap,alpha:.25,duration:650,yoyo:true,repeat:-1});
   window.RS={scene:this,state:()=>({screen:'logo',version:VERSION,viewW:W,viewH:H})};
   const next=(gesture)=>{if(this.done)return;this.done=true;
@@ -120,7 +132,7 @@ class Boot extends Phaser.Scene{
   this.load.image('bg-jungle',a+'bg-jungle.jpg');this.load.image('bg-city',a+'bg-city.jpg');
   this.load.image('poster',a+'poster.jpg');
   this.load.audio('music',a+'music.mp3');
-  ['shoot','boom','jump','hurt','power','click','rescue','whistle','shock','throw'].forEach(k=>this.load.audio(k,a+k+'.wav'));
+  ['shoot','boom','jump','hurt','power','click','rescue','whistle','shock','throw','pop','hit','stage'].forEach(k=>this.load.audio(k,a+k+'.wav'));
   ['start','boss','boss2','clear','win','hurt','power','grenade','rescue','checkpoint','intro1','intro2','intro3','intro4','ending1','ending2']
    .forEach(k=>this.load.audio('voice-'+k,a+'voice-'+k+'.mp3'));
   this.cameras.main.setBackgroundColor('#071008');
@@ -136,7 +148,7 @@ class Boot extends Phaser.Scene{
   const fill=this.add.rectangle(W/2-bw/2+3,H*.76,4,12,0xffd23e).setOrigin(0,.5);
   const pct=txt(this,W/2,H*.83,'0%',Math.round(H*.04),'#fff');this._loadErrors=[];this._loaded=0;const fileTxt=txt(this,W/2,H*.895,'',Math.round(H*.03),'#ffe9a8',UIFONT);this._fileTxt=fileTxt;
   const tips=['TIP: Aim up + fire for drones.','TIP: Grenades (K) clear cover and crowds.','TIP: Rescue prisoners for score + grenades.',
-   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.','TIP: Double jump! Tap JUMP again mid-air to dodge bullets.'];
+   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.','TIP: Double jump! Tap JUMP again mid-air to dodge bullets.','TIP: FLASH/SHAKE: LOW in the lobby calms flashes and screen shake.'];
   txt(this,W/2,H*.945,tips[Math.floor(Math.random()*tips.length)],Math.round(H*.033),'#ffe9a8',UIFONT);
   this.load.on('progress',p=>{fill.width=Math.max(4,(bw-6)*p);pct.setText(Math.round(p*100)+'%');});
   this.load.on('filecomplete',f=>{this._loaded++;fileTxt.setText(this._loaded+' files loaded');});
@@ -186,7 +198,7 @@ class Cutscene extends Phaser.Scene{
   this.bossSpr=fig(W*.80,'boss',H*.58);this.bossSpr.play('bossidle');
   this.boss2Spr=fig(W*.80,'boss2',H*.62);this.boss2Spr.play('boss2idle');
   this.powSpr=fig(W*.36,'pow-free',H*.42);
-  [this.heroSpr,this.bossSpr,this.boss2Spr,this.powSpr].forEach(s=>{s.userData={baseY:s.y};});
+  [this.heroSpr,this.bossSpr,this.boss2Spr,this.powSpr].forEach(s=>{s.userData={baseY:s.y,bsx:s.scaleX,bsy:s.scaleY};});
   [this.heroSpr,this.bossSpr,this.boss2Spr,this.powSpr].forEach(sp=>{const sh=this.add.ellipse(sp.x,feetY+4,sp.displayWidth*.62,16,0x000000,.42);sp.setData('shadow',sh);});
   this.add.rectangle(W/2,H-bandH/2,W,bandH,0x000000,.78);
   this.add.rectangle(W/2,H-bandH,W,3,0xffd23e,.9);
@@ -211,7 +223,12 @@ class Cutscene extends Phaser.Scene{
   this.boss2Spr.setVisible(!!p.boss2);this.powSpr.setVisible(!!p.pow);
   [this.heroSpr,this.bossSpr,this.boss2Spr,this.powSpr].forEach(sp=>{const sh=sp.getData('shadow');if(sh)sh.setVisible(sp.visible);});
   this.who.setText(p.who);this.line.setText(p.line);
-  this.cameras.main.flash(160,0,0,0);
+  [this.heroSpr,this.bossSpr,this.boss2Spr,this.powSpr].forEach(sp=>{if(!sp.visible)return;
+   this.tweens.killTweensOf(sp);sp.setScale(sp.userData.bsx*.93,sp.userData.bsy*.93);
+   this.tweens.add({targets:sp,scaleX:sp.userData.bsx,scaleY:sp.userData.bsy,duration:340,ease:'Back.easeOut'});});
+  this.who.setAlpha(0);this.line.setAlpha(0);
+  this.tweens.add({targets:[this.who,this.line],alpha:1,duration:260,ease:'Cubic.easeOut'});
+  camFlash(this,160,0,0,0);
   playVoice(this,p.voice);
   clearTimeout(this._auto);this._auto=setTimeout(()=>this.next(),4600);
  }
@@ -249,8 +266,10 @@ class Title extends Phaser.Scene{
   mkButton(this,cx+sw/2+6,y,sw,bh*.86,this.sound.mute?'SOUND: OFF':'SOUND: ON',()=>{
    this.sound.mute=!this.sound.mute;SAVE.muted=this.sound.mute;writeSave();
    if(!this.sound.mute)startMusic(this);this.scene.restart();},{size:18});y+=step*.92;
-  mkButton(this,cx,y,bw,bh*.86,'CONTROLS: '+(SAVE.leftHand?'LEFT-HAND':'RIGHT-HAND'),()=>{
-   SAVE.leftHand=!SAVE.leftHand;writeSave();this.scene.restart();},{size:18});
+  mkButton(this,cx-sw/2-6,y,sw,bh*.86,'CONTROLS: '+(SAVE.leftHand?'LEFT':'RIGHT'),()=>{
+   SAVE.leftHand=!SAVE.leftHand;writeSave();this.scene.restart();},{size:16});
+  mkButton(this,cx+sw/2+6,y,sw,bh*.86,'FLASH/SHAKE: '+((SAVE.reduceFlash&&SAVE.reduceShake)?'LOW':'FULL'),()=>{
+   const low=!(SAVE.reduceFlash&&SAVE.reduceShake);SAVE.reduceFlash=low;SAVE.reduceShake=low;writeSave();this.scene.restart();},{size:16});
   txt(this,W/2,H*.955,isTouch?'Landscape • Analog stick move/aim • JUMP / FIRE / BOMB other side'
    :'Move: Arrows/AD   Aim: Up/Down   Jump: SPACE/Z   Fire: X/J   Grenade: K   Pause: P   Mute: M',
    Math.round(H*.03),'#ffe9a8',UIFONT);
@@ -259,7 +278,7 @@ class Title extends Phaser.Scene{
   this.input.keyboard.once('keydown-SPACE',()=>this.start(cp?cp.level:0,cp));
   this.input.keyboard.once('keydown-ENTER',()=>this.start(cp?cp.level:0,cp));
   window.RS={scene:this,state:()=>({screen:'lobby',version:VERSION,viewW:W,viewH:H,unlocked:SAVE.unlocked,
-   high:SAVE.high,checkpoint:!!SAVE.checkpoint,leftHand:SAVE.leftHand,
+   high:SAVE.high,checkpoint:!!SAVE.checkpoint,leftHand:SAVE.leftHand,reduceFlash:reduceFlash(),reduceShake:reduceShake(),
    musicPlaying:!!(this.registry.get('music')&&this.registry.get('music').isPlaying)})};
  }
  start(level=0,cp=null){goLandscape();startMusic(this);
@@ -353,8 +372,8 @@ class Play extends Phaser.Scene{
    this.hook.body.setAllowGravity(false);this.hook.setImmovable(true);
    this.hookLine=this.add.rectangle(L.craneHook,60,4,180,0x222222).setDepth(2);
   }
-  this.lastSafeX=this.resume?this.resume.x:120;
-  this.hero=this.physics.add.sprite(this.resume?this.resume.x:120,GROUND-60,'hero','idle').setScale(.48).setDepth(5); // kritik 11:48: karakter kebesaran susah hindari peluru (147px->94px)
+  this.lastSafeX=this.resume?this.resume.x:200;
+  this.hero=this.physics.add.sprite(this.resume?this.resume.x:200,GROUND-60,'hero','idle').setScale(.48).setDepth(5); // kritik 11:48: karakter kebesaran susah hindari peluru (147px->94px)
   this.setHeroBody(false);
   this.hero.setCollideWorldBounds(true);this.hero.body.setMaxVelocity(320,900);
   this.physics.add.collider(this.hero,this.groundBodies);
@@ -366,6 +385,8 @@ class Play extends Phaser.Scene{
    return h.body.velocity.y>=-10&&(h.body.bottom-p.body.top)<28;
   });
   this.cameras.main.startFollow(this.hero,true,.14,.14);this.cameras.main.setDeadzone(200,110);this.cameras.main.setFollowOffset(-70,0);
+  this.juice={recoil:0,hitFlash:0,capsulePop:0,transitions:0,muzzleParticles:0,hitParticles:0,dustParticles:0};
+  this.makeParticles();
   this.bullets=this.physics.add.group({maxSize:80});
   this.ebullets=this.physics.add.group({maxSize:80});
   this.grenadeGroup=this.physics.add.group({maxSize:6});
@@ -413,20 +434,26 @@ class Play extends Phaser.Scene{
   document.addEventListener('visibilitychange',this.onVis);
   this.events.once('shutdown',()=>document.removeEventListener('visibilitychange',this.onVis));
   startMusic(this);
-  this.sfx={};['shoot','boom','jump','hurt','power','rescue','whistle','shock','throw'].forEach(k=>{
+  this.sfx={};['shoot','boom','jump','hurt','power','rescue','whistle','shock','throw','pop','hit','stage'].forEach(k=>{
    this.sfx[k]=this.sound.add(k,{volume:VOL.sfx});});
   if(!this.resume)this.time.delayedCall(400,()=>playVoice(this,'start'));
-  const hud=(x,y,s,size=20,color='#fff')=>this.add.text(x,y,s,{fontFamily:FONT,fontSize:size+'px',color,stroke:'#000',strokeThickness:5})
+  const hud=(x,y,s,size=20,color='#fff')=>this.add.text(x,y,s,{fontFamily:FONT,fontSize:size+'px',color,stroke:'#000',strokeThickness:6})
    .setScrollFactor(0).setDepth(50);
-  this.hudScore=hud(18,12,'SCORE 0');this.hudHp=hud(18,42,'',22,'#ff8a80');
-  this.hudWeapon=hud(18,74,'RIFLE',16,'#ffe9a8');
+  // kontras HUD (aksesibilitas): panel gelap di belakang teks kiri + label boss
+  this.add.rectangle(8,6,262,98,0x000000,.52).setOrigin(0,0).setScrollFactor(0).setDepth(49)
+   .setStrokeStyle(2,0xffd23e,.45);
+  this.hudScore=hud(18,12,'SCORE 0');this.hudHp=hud(18,42,'',22,'#ffb3ab');
+  this.hudWeapon=hud(18,74,'RIFLE',17,'#fff176');
   this.hudLevel=hud(W-150,12,L.name,16,'#b7ffb0').setOrigin(1,0);
   this.bossBarBg=this.add.rectangle(W/2,60,420,18,0x000000,.65).setScrollFactor(0).setDepth(50).setVisible(false);
   this.bossBar=this.add.rectangle(W/2-206,60,412,12,0xe53935).setScrollFactor(0).setDepth(51).setOrigin(0,.5).setVisible(false);
   this.bossLabel=hud(W/2,78,'',16,'#ffb3ab').setOrigin(.5,0);
-  const banner=hud(W/2,H*.28,L.name,42,'#ffd23e').setOrigin(.5);
-  const sub=hud(W/2,H*.28+44,L.sub+'  •  EPIC LONG STAGE',19,'#fff').setOrigin(.5);
-  this.tweens.add({targets:[banner,sub],alpha:0,delay:1600,duration:700,onComplete:()=>{banner.destroy();sub.destroy();}});
+  const banner=hud(W/2,H*.28,L.name,42,'#ffd23e').setOrigin(.5).setAlpha(0).setScale(.78);
+  const sub=hud(W/2,H*.28+44,L.sub+'  •  EPIC LONG STAGE',19,'#fff').setOrigin(.5).setAlpha(0);
+  this.juice.transitions++;playSfx(this,'stage',.32);
+  this.tweens.add({targets:banner,alpha:1,scale:1,duration:520,ease:'Back.easeOut'});
+  this.tweens.add({targets:sub,alpha:1,y:H*.28+44,duration:520,delay:120,ease:'Expo.easeOut'});
+  this.tweens.add({targets:[banner,sub],alpha:0,delay:1750,duration:650,ease:'Cubic.easeIn',onComplete:()=>{banner.destroy();sub.destroy();}});
   if(isTouch){
    this.pauseBtn=this.add.circle(W-42,116,23,0x000000,.4).setScrollFactor(0).setDepth(60).setInteractive();
    this.pauseTxt=this.add.text(W-42,116,'❚❚',{fontSize:'15px',color:'#fff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
@@ -442,7 +469,10 @@ class Play extends Phaser.Scene{
    musicVol:this.registry.get('music')?this.registry.get('music').volume:0,
    musicPlaying:!!(this.registry.get('music')&&this.registry.get('music').isPlaying),
    voiceVol:VOL.voice,sfxVol:VOL.sfx,viewW:W,viewH:H,muted:this.sound.mute,
-   fps:Math.round(this.game.loop.actualFps),light:LIGHT});
+   fps:Math.round(this.game.loop.actualFps),light:LIGHT,reduceFlash:reduceFlash(),reduceShake:reduceShake(),
+   juice:{...this.juice},particleCap:this._particleCap||0,
+   particlesAlive:[this.fxMuzzle,this.fxHit,this.fxDust,this.fxBoom,this.fxSplash]
+    .reduce((a,e)=>a+(e&&e.getAliveParticleCount?e.getAliveParticleCount():0),0)});
   window.RS={scene:this,state:this.stateFn};
   if(QC){this.debugFn={warp:x=>{this.hero.setPosition(x,GROUND-120);this.hero.setVelocity(0,0);},
    god:()=>{this.invulnUntil=this.time.now+600000;},giveGrenades:n=>{this.grenades=n;this.updateHud();}};window.RS.debug=this.debugFn;}
@@ -472,24 +502,24 @@ class Play extends Phaser.Scene{
   if(!isTouch)return;
   this.touchBtns=[];const mirror=SAVE.leftHand;
   const btn=(label,key,r,ax,ay)=>{
-   const c=this.add.circle(ax(),ay(),r,0x000000,.34).setStrokeStyle(2,0xffffff,.35).setScrollFactor(0).setDepth(60).setInteractive();
+   const c=this.add.circle(ax(),ay(),r,0x000000,.5).setStrokeStyle(3,0xffffff,.6).setScrollFactor(0).setDepth(60).setInteractive();
    const tx=this.add.text(ax(),ay(),label,{fontSize:label.length>2?'14px':'22px',color:'#fff',fontFamily:FONT})
     .setOrigin(.5).setScrollFactor(0).setDepth(61);
    const on=()=>{this.touch[key]=true;c.setFillStyle(0xffd23e,.45);
     if(key==='jump')this.tryJump();
     if(key==='grenade')this.throwGrenade();};
-   const off=()=>{this.touch[key]=false;c.setFillStyle(0x000000,.34);};
+   const off=()=>{this.touch[key]=false;c.setFillStyle(0x000000,.5);};
    c.on('pointerdown',on);c.on('pointerup',off);c.on('pointerout',off);c.on('pointerupoutside',off);
    this.touchBtns.push({c,t:tx,ax,ay});
   };
   // ANALOG STICK (kritik Zulfan): drag knob, proportional speed + aim up/down/diagonal
   const Fx=mirror?()=>62:()=>W-62, Jx=mirror?()=>158:()=>W-158, Gx=mirror?()=>110:()=>W-110;
   const bx=()=>mirror?W-104:104, by=()=>H-104, R=58;
-  const base=this.add.circle(bx(),by(),R,0x000000,.30).setStrokeStyle(2,0xffffff,.4).setScrollFactor(0).setDepth(60);
+  const base=this.add.circle(bx(),by(),R,0x000000,.44).setStrokeStyle(3,0xffffff,.6).setScrollFactor(0).setDepth(60);
   // floating joystick: sentuh di mana saja zona kiri-bawah, base mengikuti jempol
   const zone=this.add.rectangle(mirror?W*.79:W*.21,H*.72,W*.42,H*.56,0x000000,0).setScrollFactor(0).setDepth(59).setInteractive();
   this._analogHome={x:bx(),y:by()}; this._analogBasePos={x:bx(),y:by()};
-  const knob=this.add.circle(bx(),by(),27,0xffd23e,.55).setStrokeStyle(2,0xffffff,.7).setScrollFactor(0).setDepth(61);
+  const knob=this.add.circle(bx(),by(),27,0xffd23e,.78).setStrokeStyle(3,0xffffff,.85).setScrollFactor(0).setDepth(61);
   const lbl=this.add.text(bx(),by(),'MOVE',{fontSize:'13px',color:'#fff',fontFamily:FONT}).setOrigin(.5).setScrollFactor(0).setDepth(62);
   this.analog={x:0,y:0,id:null};
   const setAnalog=(p)=>{
@@ -540,7 +570,7 @@ class Play extends Phaser.Scene{
  }
  updateHud(){
   this.hudScore.setText('SCORE '+this.score+'   LIVES '+Math.max(0,this.lives));
-  this.hudHp.setText('♥'.repeat(Math.max(0,this.hp))+'♡'.repeat(Math.max(0,3-this.hp)));
+  this.hudHp.setText('HP '+'♥'.repeat(Math.max(0,this.hp))+'♡'.repeat(Math.max(0,3-this.hp)));
   this.hudWeapon.setText({rifle:'RIFLE',spread:'★ SPREAD GUN BUFF',rapid:'★ RAPID FIRE BUFF',laser:'★ LASER BUFF'}[this.weapon]+'   GRENADES '+this.grenades);
  }
  inputState(){
@@ -575,8 +605,14 @@ class Play extends Phaser.Scene{
    else if(this.weapon==='rapid')b.setTint(0xb7ffb0).setScale(1.15);
    this.time.delayedCall(850,()=>b.active&&b.destroy());this.shots++;
   });
-  const flash=this.add.image(mx+a.dx*14,my+a.dy*14,'glow').setScale(.55).setTint(0xffd23e).setDepth(7);
-  this.tweens.add({targets:flash,alpha:0,scale:.25,duration:65,onComplete:()=>flash.destroy()});
+  const flash=this.add.image(mx+a.dx*14,my+a.dy*14,'glow').setTint(0xffd23e).setDepth(7)
+   .setScale(reduceFlash()?.3:.22).setAlpha(reduceFlash()?.45:1);
+  this.tweens.add({targets:flash,alpha:0,scale:reduceFlash()?.42:.62,duration:85,ease:'Back.easeOut',onComplete:()=>flash.destroy()});
+  this.juice.muzzleParticles+=this.burst(this.fxMuzzle,mx+a.dx*18,my+a.dy*18,this.weapon==='laser'?7:5);
+  this.juice.recoil++;
+  if(this.hero.rotation===0&&this.jumps<2){if(this._recoilTween)this._recoilTween.stop();
+   this._recoilTween=this.tweens.add({targets:this.hero,scaleX:.505,scaleY:.442,duration:55,yoyo:true,ease:'Sine.easeOut',
+    onComplete:()=>this.hero.setScale(.48)});}
   this.recoilUntil=time+90;
   this.sfx.shoot.play({rate:.94+Math.random()*.12,volume:VOL.sfx});
  }
@@ -609,6 +645,7 @@ class Play extends Phaser.Scene{
   this.score+=500;this.grenades+=2;
   const buffs=['spread','rapid','laser'];this.weapon=buffs[(this.rescuedRun-1)%3];
   this.scorePop(p.x,p.y-118,this.weapon.toUpperCase()+' BUFF!');
+  this.sfx.pop.play();this.burst(this.fxHit,p.x,p.y-40,14);
   this.sfx.power.play();this.updateHud();
   const help=p.getData('help');if(help)help.destroy();
   p.stop();p.setTexture('pow-free');p.body.enable=false;
@@ -623,8 +660,9 @@ class Play extends Phaser.Scene{
    hp:this.hp,weapon:this.weapon,grenades:this.grenades};
   SAVE.unlocked=Math.max(SAVE.unlocked,Math.min(10,this.level+1));
   writeSave();playVoice(this,'checkpoint');
-  const b=txt(this,W/2,H*.3,'CHECKPOINT '+(ci+1)+'/'+this.L.checkpoints.length,38,'#ffd23e').setScrollFactor(0).setDepth(55);
-  this.tweens.add({targets:b,alpha:0,delay:1100,duration:600,onComplete:()=>b.destroy()});
+  const b=txt(this,W/2,H*.3,'CHECKPOINT '+(ci+1)+'/'+this.L.checkpoints.length,38,'#ffd23e').setScrollFactor(0).setDepth(55).setScale(.7);
+  this.tweens.add({targets:b,scale:1,duration:420,ease:'Back.easeOut'});
+  this.tweens.add({targets:b,alpha:0,delay:1200,duration:550,ease:'Cubic.easeIn',onComplete:()=>b.destroy()});
  }
  spawn(kind,x){
   let e;const lvl=this.level;
@@ -645,25 +683,25 @@ class Play extends Phaser.Scene{
    playVoice(this,crane?'boss2':'boss');
    this.bossBarBg.setVisible(true);this.bossBar.setVisible(true);this.bossBar.width=412;
    this.bossLabel.setText((crane?'KALA\'S CRANE MECH':'RIMBA GUARDIAN')+' — STAGE '+(this.level+1)+' BOSS');
-   this.cameras.main.shake(460,.007);
+   camShake(this,460,.007);
    this.cameras.main.setBounds(this.L.world-W,0,W,H);
    if(!crane){ // Guardian wakes: rises from the earth (cutscene promise, kept)
     const targetY=e.y;e.y=targetY+190;e.setData('wakeY',targetY);
     for(let i=0;i<22;i++)this.dust(e.x+Phaser.Math.Between(-110,110),GROUND-6,2);
     this.tweens.add({targets:e,y:targetY,duration:1900,ease:'Quad.easeOut',
-     onComplete:()=>{e.setData('waking',false);this.sfx.shock.play();this.cameras.main.shake(300,.008);}});
+     onComplete:()=>{e.setData('waking',false);this.sfx.shock.play();camShake(this,300,.008);}});
    }
   }
-  if(e){e.setDepth(4);const bw=kind==='boss'?.5:.42,bh=kind==='drone'?.7:.86;
+  if(e){e.setDepth(4);e.setData('baseScale',e.scaleX);const bw=kind==='boss'?.5:.42,bh=kind==='drone'?.7:.86;
    e.body.setSize(e.width*bw,e.height*bh).setOffset(e.width*(1-bw)/2,e.height*(1-bh)-4);}
   return e;
  }
  telegraph(e){
   // telegraf jelas 450ms (v9): kilau merah besar + garis bidik ke arah tembakan
-  const gl=this.add.image(e.x-40,e.y-16,'glow').setTint(0xff5252).setScale(.6).setDepth(7);
+  const gl=this.add.image(e.x-40,e.y-16,'glow').setTint(0xff5252).setScale(reduceFlash()?.42:.6).setAlpha(reduceFlash()?.65:1).setDepth(7);
   const dx=this.hero.x-e.x,dy=(this.hero.y-18)-(e.y-16),len=Math.hypot(dx,dy)||1;
   const line=this.add.line(0,0,e.x-40,e.y-16,e.x-40+dx/len*300,e.y-16+dy/len*300,0xff5252,.55)
-   .setOrigin(0,0).setDepth(6).setLineWidth(3);
+   .setOrigin(0,0).setDepth(6).setLineWidth(3);if(reduceFlash())line.setAlpha(.4);
   this.tweens.add({targets:[gl,line],alpha:.1,duration:450,onComplete:()=>{gl.destroy();line.destroy();}});
   this.tweens.add({targets:gl,scale:1.6,duration:450});
  }
@@ -688,7 +726,7 @@ class Play extends Phaser.Scene{
   if(this.L.bossKind==='guardian'){ // Guardian stomp shockwave — jump it
    e.stop();e.setTexture('boss-stomp');
    this.time.delayedCall(300,()=>{if(e.active&&!e.getData('dead'))e.play('bossidle');});
-   this.sfx.shock.play();this.cameras.main.shake(260,.007);
+   this.sfx.shock.play();camShake(this,260,.007);
    for(let i=0;i<16;i++)this.dust(e.x-90-i*8,GROUND-4,1);
    const w=this.ebullets.create(e.x-110,GROUND-22,'glow');
    if(w){w.setTint(0xff7043).setScale(1.5,1).setDepth(6);w.body.setAllowGravity(false);w.body.setSize(34,40);
@@ -731,7 +769,12 @@ class Play extends Phaser.Scene{
   if(e.getData('kind')==='boss'&&(e.getData('waking')||this.time.now<e.getData('shieldUntil'))){
    this.spark(b.x,b.y,0x7df9ff,4);return;}
   const hp=e.getData('hp')-(wpn==='laser'?3:1);e.setData('hp',hp);
-  e.setTintFill(0xffffff);this.time.delayedCall(55,()=>e.active&&e.clearTint());
+  this.juice.hitFlash++;this.sfx.hit.play({rate:.92+Math.random()*.2,volume:.3});
+  if(reduceFlash())e.setTint(0xffe9a8);else e.setTintFill(0xffffff);
+  this.time.delayedCall(reduceFlash()?90:55,()=>e.active&&e.clearTint());
+  const bs=e.getData('baseScale')||e.scaleX,pop=e.getData('kind')==='boss'?1.03:1.11;
+  if(!e.getData('dead'))this.tweens.add({targets:e,scaleX:bs*pop,scaleY:bs*pop,duration:80,yoyo:true,ease:'Back.easeOut',
+   onComplete:()=>e.active&&e.setScale(bs)});
   this.spark(b.x,b.y,0xffd23e,5);
   if(e.getData('kind')==='boss')this.afterBossHit(e);
   else if(hp<=0)this.killEnemy(e,true);
@@ -754,33 +797,44 @@ class Play extends Phaser.Scene{
    const label=txt(this,p.x,p.y,wpn[0].toUpperCase(),17,'#5d2c00');label.setDepth(7);
    p.setData('label',label);
    p.setVelocity(Phaser.Math.Between(-35,35),-170);p.setBounce(.35);p.body.setSize(34,22);
+   p.setScale(.15);label.setScale(.15);this.juice.capsulePop++;this.sfx.pop.play({volume:.34});
+   this.tweens.add({targets:[p,label],scale:1,duration:360,ease:'Back.easeOut'});
    this.tweens.add({targets:[p,label],alpha:.2,duration:280,yoyo:true,repeat:-1,delay:6500});
    this.time.delayedCall(9000,()=>{if(p.active){label.destroy();p.destroy();}});
   }
   this.updateHud();
   if(kind==='boss'){this.bossDead=true;this.bossActive=false;this.levelClear();}
  }
+ // Partikel Phaser emitter nyata (pola tsparticles animation-repos; Phaser cukup,
+ // tanpa library baru). Cap per emitter + mode ringan/reduceFlash memangkas jumlah.
+ makeParticles(){
+  this._particleCap=LIGHT?90:220;
+  const mk=(tex,cfg)=>this.add.particles(0,0,tex,Object.assign({emitting:false,maxParticles:this._particleCap},cfg)).setDepth(8);
+  this.fxMuzzle=mk('glow',{lifespan:{min:90,max:230},speed:{min:70,max:280},scale:{start:.34,end:0},
+   alpha:{start:.95,end:0},tint:[0xffd23e,0xff7043,0xffffff],blendMode:'ADD'});
+  this.fxHit=mk('glow',{lifespan:{min:140,max:360},speed:{min:55,max:260},scale:{start:.3,end:0},
+   alpha:{start:1,end:0},tint:[0xffd23e,0xffffff,0xff7043],blendMode:'ADD',gravityY:340});
+  this.fxBoom=mk('glow',{lifespan:{min:260,max:660},speed:{min:80,max:350},scale:{start:.58,end:0},
+   alpha:{start:1,end:0},tint:[0xffd23e,0xff7043,0xe53935],blendMode:'ADD',gravityY:280});
+  this.fxSplash=mk('glow',{lifespan:{min:260,max:560},speedX:{min:-90,max:90},speedY:{min:-190,max:-60},
+   scale:{start:.42,end:0},alpha:{start:.95,end:0},tint:[0x4fc3f7,0xb3e5fc],gravityY:520});
+  this.fxDust=mk('dust',{lifespan:{min:300,max:660},speedX:{min:-75,max:28},speedY:{min:-58,max:-8},
+   scale:{start:.7,end:2},alpha:{start:.55,end:0},gravityY:-26});
+ }
+ burst(emitter,x,y,n){if(!emitter)return 0;
+  let c=n;if(reduceFlash())c=Math.ceil(c/3);if(LIGHT)c=Math.min(c,Math.ceil(n/3));
+  c=Math.max(1,c);emitter.explode(c,x,y);return c;}
  explosion(x,y,scale=1){
-  for(let i=0;i<Math.round((LIGHT?6:11)*scale);i++){
-   const p=this.add.image(x,y,'glow').setTint([0xffd23e,0xff7043,0xe53935][i%3]).setScale(.45+Math.random()).setDepth(8);
-   this.tweens.add({targets:p,x:x+Phaser.Math.Between(-95,95)*scale,y:y+Phaser.Math.Between(-95,55)*scale,
-    alpha:0,scale:.08,duration:400+Math.random()*320,onComplete:()=>p.destroy()});
-  }
-  if(!LIGHT)this.cameras.main.shake(110,.0035*scale);
+  this.burst(this.fxBoom,x,y,Math.round(16*scale));
+  this.burst(this.fxDust,x,Math.min(y+30,GROUND-4),Math.round(6*scale));
+  if(!LIGHT)camShake(this,110,.0035*scale);
  }
- spark(x,y,tint,n){
-  for(let i=0;i<n;i++){const p=this.add.image(x,y,'glow').setTint(tint).setScale(.28).setDepth(8);
-   this.tweens.add({targets:p,x:x+Phaser.Math.Between(-34,34),y:y+Phaser.Math.Between(-30,22),alpha:0,duration:230,onComplete:()=>p.destroy()});}
- }
- splash(x){for(let i=0;i<14;i++){const p=this.add.image(x,H-26,'glow').setTint(0x4fc3f7).setScale(.4).setDepth(8);
-  this.tweens.add({targets:p,x:x+Phaser.Math.Between(-55,55),y:H-26-Phaser.Math.Between(25,80),alpha:0,duration:480,onComplete:()=>p.destroy()});}}
- dust(x,y,n=4){
-  if(LIGHT)n=Math.min(n,2);
-  for(let i=0;i<n;i++){const p=this.add.image(x+Phaser.Math.Between(-14,14),y,'dust').setAlpha(.55).setDepth(3);
-   this.tweens.add({targets:p,x:p.x+Phaser.Math.Between(-30,10),y:p.y-Phaser.Math.Between(4,18),alpha:0,scale:1.8,duration:420,onComplete:()=>p.destroy()});}
- }
- scorePop(x,y,s){const t=txt(this,x,y,s,19,'#ffe082');t.setDepth(20);
-  this.tweens.add({targets:t,y:y-46,alpha:0,duration:800,onComplete:()=>t.destroy()});}
+ spark(x,y,tint,n){this.juice.hitParticles+=this.burst(this.fxHit,x,y,n*2);}
+ splash(x){this.burst(this.fxSplash,x,H-26,16);}
+ dust(x,y,n=4){this.juice.dustParticles+=this.burst(this.fxDust,x,y,n*2);}
+ scorePop(x,y,s){const t=txt(this,x,y,s,19,'#ffe082');t.setDepth(20);t.setScale(.55);
+  this.tweens.add({targets:t,scale:1,duration:300,ease:'Back.easeOut'});
+  this.tweens.add({targets:t,y:y-48,alpha:0,duration:820,ease:'Cubic.easeOut',onComplete:()=>t.destroy()});}
  hitstop(ms){if(this._hitstop)return;this._hitstop=true;this.physics.world.timeScale=6;
   setTimeout(()=>{this.physics.world.timeScale=1;this._hitstop=false;},ms);}
  takePickup(p){
@@ -810,12 +864,14 @@ class Play extends Phaser.Scene{
   if(this.over||this.dying||now<this.invulnUntil)return;
   this.invulnUntil=now+1700;this.hp--; // buff senjata TIDAK hilang kena hit (v9)
   this.sfx.hurt.play();playVoice(this,'hurt');
-  if(navigator.vibrate)navigator.vibrate(45);
+  if(navigator.vibrate&&!reduceShake())navigator.vibrate(45);
   this.updateHud();
-  this.hero.setTintFill(0xff5252);this.cameras.main.shake(170,.007);
+  if(reduceFlash())this.hero.setTint(0xff8a80);else this.hero.setTintFill(0xff5252);
+  camShake(this,170,.007);
   this.hero.setVelocity(-this.facing*150,-260);
   this.time.delayedCall(90,()=>this.hero.active&&this.hero.clearTint());
-  this.tweens.add({targets:this.hero,alpha:.25,duration:105,yoyo:true,repeat:5,onComplete:()=>{this.hero.alpha=1;}});
+  if(reduceFlash()){this.hero.alpha=.62;this.time.delayedCall(650,()=>{if(this.hero.active)this.hero.alpha=1;});}
+  else this.tweens.add({targets:this.hero,alpha:.25,duration:105,yoyo:true,repeat:5,onComplete:()=>{this.hero.alpha=1;}});
   if(this.hp<=0)this.heroDeath();
  }
  heroDeath(){
@@ -838,7 +894,10 @@ class Play extends Phaser.Scene{
   if(last)SAVE.cleared=true;
   SAVE.high=Math.max(SAVE.high,this.score);writeSave();
   const banner=txt(this,W/2,H*.32,this.level>=9?'FINAL BOSS DOWN!':'STAGE '+(this.level+1)+' CLEAR!',48,'#ffd23e')
-   .setScrollFactor(0).setDepth(55);
+   .setScrollFactor(0).setDepth(55).setScale(.65);
+  this.juice.transitions++;playSfx(this,'stage',.36);
+  this.tweens.add({targets:banner,scale:1,duration:560,ease:'Back.easeOut'});
+  if(!reduceFlash())this.time.delayedCall(1250,()=>this.cameras.main.fadeOut(420,0,0,0));
   this.time.delayedCall(1700,()=>{
    if(this.level<9)this.scene.start('play',{level:this.level+1,score:this.score,lives:this.lives,kills:this.kills,
     shots:this.shots,hits:this.hits,rescuedRun:this.rescuedRun});
@@ -1016,7 +1075,7 @@ class Pause extends Phaser.Scene{
    Math.round(H*.034),'#b7ffb0',UIFONT);
   txt(this,W/2,H*.315,isTouch?'Move/aim • JUMP • FIRE • BOMB (grenade)':'Arrows/AD move • Up/Down aim • SPACE jump • X fire • K grenade',
    Math.round(H*.03),'#ffe9a8',UIFONT);
-  const bw=Math.min(330,W*.4),bh=Math.max(44,H*.09);let y=H*.44;const step=bh+H*.03;
+  const bw=Math.min(330,W*.4),bh=Math.max(38,H*.078);let y=H*.415;const step=bh+H*.02;
   const resume=()=>{this.scene.stop();this.scene.resume('play');startMusic(this);window.RS={scene:play,state:play.stateFn,debug:play.debugFn};};
   mkButton(this,W/2,y,bw,bh,'RESUME',resume,{color:0xc62828,size:23});y+=step;
   mkButton(this,W/2,y,bw,bh,'RESTART LEVEL',()=>{this.scene.stop();
@@ -1025,10 +1084,12 @@ class Pause extends Phaser.Scene{
    SAVE.leftHand=!SAVE.leftHand;writeSave();this.scene.stop();
    this.scene.start('play',{level:play.level,score:play.score,lives:play.lives,kills:play.kills,
     resume:{x:play.hero.x,hp:play.hp,weapon:play.weapon,grenades:play.grenades}});},{size:17});y+=step;
+  mkButton(this,W/2,y,bw,bh,'FLASH/SHAKE: '+((SAVE.reduceFlash&&SAVE.reduceShake)?'LOW':'FULL'),()=>{
+   const low=!(SAVE.reduceFlash&&SAVE.reduceShake);SAVE.reduceFlash=low;SAVE.reduceShake=low;writeSave();this.scene.restart();},{size:18});y+=step;
   mkButton(this,W/2,y,bw,bh,'LOBBY',()=>{this.scene.stop('play');this.scene.stop();this.scene.start('title');},{size:21});
   this.input.keyboard.once('keydown-P',resume);
   this.input.keyboard.once('keydown-ESC',resume);
-  window.RS={scene:this,state:()=>({screen:'pause',version:VERSION,viewW:W,viewH:H})};
+  window.RS={scene:this,state:()=>({screen:'pause',version:VERSION,viewW:W,viewH:H,reduceFlash:reduceFlash(),reduceShake:reduceShake()})};
  }
 }
 // ================= END =================

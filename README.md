@@ -7,8 +7,13 @@ drop the Rimba Guardian as it wakes, then break Kala's crane mech at Pelabuhan S
 Play: https://tenguu0.github.io/rimba-strike/ (landscape, full screen)
 
 - Flow: logo → loading poster → voiced cutscene → lobby → gameplay → ending cutscene.
-- 2 levels with different layouts/obstacles/bosses, save + checkpoint + Continue,
-  Level 2 unlocks after Level 1, high score.
+- 10 epic-long stages (32,000-59,000 px, boss only at the far end), 4 checkpoints
+  per stage, save + Continue, progressive stage unlock, high score.
+- v10: easings.net/GSAP-Motion juice (recoil, hit-flash pop, capsule pop, stage
+  transitions) via Phaser tweens; Phaser particle emitters (muzzle/hit/dust/
+  explosion/splash, capped + light mode); FLASH/SHAKE: LOW accessibility toggle
+  (lobby + pause, defaults from prefers-reduced-motion) and high-contrast HUD;
+  new pop/hit/stage SFX synthesized with FFmpeg, peak-normalized under the music.
 - Grenades, POW rescue, weapon pickups, exploding barrels, moving platforms,
   swinging crane hook, mortar volleys, shield phases, stomp shockwave.
 - Controls: arrows/AD move, up/down aim, Space/Z jump, X/J fire, K grenade,

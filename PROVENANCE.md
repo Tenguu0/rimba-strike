@@ -1,4 +1,4 @@
-# Provenance — RIMBA STRIKE v5
+# Provenance — RIMBA STRIKE v10 (local build, not deployed)
 
 All art/audio below was produced for this game; no third-party game assets.
 
@@ -25,3 +25,22 @@ All art/audio below was produced for this game; no third-party game assets.
 
 ## Engine
 - Phaser 3.90 (`phaser.min.js`, MIT license — see LICENSE).
+
+## v10 additions (20 Dec 2026, local only)
+- Juice curves: easings.net / GSAP-Motion patterns implemented with Phaser 3.90
+  tweens (Back/Cubic/Expo/Sine easeOut) — recoil squash, hit-flash scale pop,
+  POW capsule pop, stage/checkpoint/clear banner transitions. No new library.
+- Particles: Phaser built-in ParticleEmitter (tsparticles pattern from
+  animation-repos-avery; Phaser sufficient, no tsparticles install) for
+  muzzle/hit/ground dust/explosion/splash, maxParticles cap 220 (90 light),
+  counts cut in light mode and FLASH/SHAKE: LOW.
+- Accessibility (gameaccessibilityguidelines via game-dev-sites-ozgur):
+  FLASH/SHAKE: LOW toggle in lobby + pause, default from
+  prefers-reduced-motion, saved; dark backing panel + brighter text for HUD
+  contrast; telegraph lines stay visible when flashes are reduced.
+- SFX pop.wav / hit.wav / stage.wav: FFmpeg 8.1.2 lavfi synth (sfxr.me
+  reference style: pitch sweeps + pink-noise whoosh), loudnorm pass then
+  peak-normalized to -14.0 dBFS (volumedetect measured), same ceiling as
+  existing SFX, below music (.92) and voice (.78) at in-game gain .42.
+- QC: Playwright 1.66.1 + pixelmatch 8.0.0 (pinned in
+  ~/workspace/qc-tools-2026-12-20), FFmpeg contact sheet + slideshow.

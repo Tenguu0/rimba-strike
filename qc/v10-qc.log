@@ -1,0 +1,122 @@
+playwright 1.66.1 pixelmatch 8.0.0
+PASS logo v10 (urutan 1) {"screen":"logo","version":"v10","viewW":990,"viewH":460}
+PASS canvas fullscreen 915x412 {"w":915,"h":412}
+PASS cutscene after loading (urutan 2-3) 
+PASS lobby migrasi save v9 unlocked10 high1234 (urutan 4) {"screen":"lobby","version":"v10","viewW":990,"viewH":460,"unlocked":10,"high":1234,"checkpoint":false,"leftHand":false,"reduceFlash":false,"reduceShake":false,"musicPlaying":false}
+PASS aksesibilitas default FULL (tanpa reduced-motion) 
+PASS toggle FLASH/SHAKE LOW {"screen":"lobby","version":"v10","viewW":990,"viewH":460,"unlocked":10,"high":1234,"checkpoint":false,"leftHand":false,"reduceFlash":true,"reduceShake":true,"musicPlaying":false}
+PASS save v10 tertulis, progres utuh {"unlocked":10,"high":1234,"cleared":false,"rescued":3,"checkpoint":null,"leftHand":false,"muted":true,"reduceFlash":true,"reduceShake":true}
+PASS pixelmatch lobby FULL vs LOW diffPixels=18564 (4.924%)
+PASS toggle balik FULL 
+PASS stage1 long world (urutan 5 gameplay) {"world":32000,"stage":"STAGE 1 — RIMBA KAPUAS"}
+PASS juice transisi stage jalan {"recoil":0,"hitFlash":0,"capsulePop":0,"transitions":1,"muzzleParticles":0,"hitParticles":0,"dustParticles":0}
+PASS hero small {"heroH":94,"body":[20,67]}
+PASS recoil+muzzle emitter partikel recoil=8 muzzleP=16 maxAlive=16 cap=220
+PASS hit-flash pop musuh hitFlash=2 hitP=8
+PASS kapsul POW pop capsulePop=1
+PASS double jump jumps=2 vy=-408
+PASS jumps reset on land jumps=0
+PASS debu tanah emitter jalan dustP=110
+PASS TOUCH double jump somersault jumps=2 vy=-195 rot=-1.97
+PASS POW rescue weapon buff weapon=spread
+PASS enemy bullets slow+capped maxSpeed=192 maxConcurrent=3
+PASS enemies not oscillating drone:0 kneel:0 drone:0 kneel:0 runner:0 runner:0
+PASS analog drag moves hero x 2902->3177 analog={"x":1,"y":0}
+PASS pause terbuka {"screen":"pause","version":"v10","viewW":990,"viewH":460,"reduceFlash":false,"reduceShake":false}
+PASS pause toggle FLASH/SHAKE LOW {"screen":"pause","version":"v10","viewW":990,"viewH":460,"reduceFlash":true,"reduceShake":true}
+PASS pause toggle balik FULL 
+PASS resume dari pause {"screen":"play"}
+PASS 0 errors 
+PASS 0 bad requests 
+PASS boss not at start {"world":32000,"boss":false}
+PASS checkpoint at 0.21 cpIndex=1 boss=false x=3743
+PASS checkpoint at 0.41 cpIndex=2 boss=false x=13120
+PASS checkpoint at 0.61 cpIndex=3 boss=false x=19520
+PASS checkpoint at 0.81 cpIndex=4 boss=false x=25920
+PASS all 4 checkpoints cpIndex=4
+PASS stage 1 epic-long+boss ujung STAGE 1 — RIMBA KAPUAS world=32000 boss=guardian hp=42
+PASS stage 2 epic-long+boss ujung STAGE 2 — PELABUHAN SENJA world=35000 boss=crane hp=51
+PASS stage 3 epic-long+boss ujung STAGE 3 — SUNGAI BUAYA world=38000 boss=guardian hp=60
+PASS stage 4 epic-long+boss ujung STAGE 4 — DERMAGA BESI world=41000 boss=crane hp=69
+PASS stage 5 epic-long+boss ujung STAGE 5 — HUTAN BATU world=44000 boss=guardian hp=78
+PASS stage 6 epic-long+boss ujung STAGE 6 — PASAR MALAM world=47000 boss=crane hp=87
+PASS stage 7 epic-long+boss ujung STAGE 7 — RAWA KABUT world=50000 boss=guardian hp=96
+PASS stage 8 epic-long+boss ujung STAGE 8 — MENARA DEREK world=53000 boss=crane hp=105
+PASS stage 9 epic-long+boss ujung STAGE 9 — JEMBATAN PUTUS world=56000 boss=guardian hp=114
+PASS stage 10 epic-long+boss ujung STAGE 10 — BENTENG KALA world=59000 boss=crane hp=123
+[
+ {
+  "stage": 1,
+  "world": 32000,
+  "traverseSec": 118,
+  "boss": "guardian",
+  "bossHp": 42
+ },
+ {
+  "stage": 2,
+  "world": 35000,
+  "traverseSec": 129,
+  "boss": "crane",
+  "bossHp": 51
+ },
+ {
+  "stage": 3,
+  "world": 38000,
+  "traverseSec": 140,
+  "boss": "guardian",
+  "bossHp": 60
+ },
+ {
+  "stage": 4,
+  "world": 41000,
+  "traverseSec": 151,
+  "boss": "crane",
+  "bossHp": 69
+ },
+ {
+  "stage": 5,
+  "world": 44000,
+  "traverseSec": 162,
+  "boss": "guardian",
+  "bossHp": 78
+ },
+ {
+  "stage": 6,
+  "world": 47000,
+  "traverseSec": 173,
+  "boss": "crane",
+  "bossHp": 87
+ },
+ {
+  "stage": 7,
+  "world": 50000,
+  "traverseSec": 184,
+  "boss": "guardian",
+  "bossHp": 96
+ },
+ {
+  "stage": 8,
+  "world": 53000,
+  "traverseSec": 195,
+  "boss": "crane",
+  "bossHp": 105
+ },
+ {
+  "stage": 9,
+  "world": 56000,
+  "traverseSec": 206,
+  "boss": "guardian",
+  "bossHp": 114
+ },
+ {
+  "stage": 10,
+  "world": 59000,
+  "traverseSec": 217,
+  "boss": "crane",
+  "bossHp": 123
+ }
+]
+PASS 0 errors akhir 
+PASS 0 bad requests akhir 
+video path gagal ENOENT: no such file or directory, stat '/home/hatch/workspace/games/rimba-strike/qc/video-v10/page@621580656f2a456d18f515ab6f621a89.webm'
+ALL PASS
