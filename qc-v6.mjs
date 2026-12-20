@@ -1,0 +1,61 @@
+import {createRequire} from 'module'; import http from 'http'; import fs from 'fs'; import path from 'path';
+import {fileURLToPath} from 'url';
+const require=createRequire(import.meta.url); let chromium;
+try{({chromium}=require('playwright-core'));}catch{({chromium}=require(process.env.HOME+'/workspace/hollow-crown-verification-rebuild-2/hardmode-test/node_modules/playwright-core'));}
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const mime={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.wav':'audio/wav','.mp3':'audio/mpeg','.ttf':'font/ttf','.json':'application/json'};
+const server=http.createServer((req,res)=>{const rel=decodeURIComponent(req.url.split('?')[0]);const f=path.join(dir,rel==='/'?'index.html':rel);
+ fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);res.end();}else{res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream'});res.end(d);}});});
+await new Promise(r=>server.listen(0,r)); const port=server.address().port;
+const exe=process.env.HOME+'/.cache/ms-playwright/chromium_headless_shell-1200/chrome-headless-shell-linux64/chrome-headless-shell';
+const browser=await chromium.launch({executablePath:exe,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
+const fails=[]; const check=(n,c,x='')=>{console.log(c?'PASS':'FAIL',n,x); if(!c)fails.push(n);};
+fs.mkdirSync(dir+'/qc',{recursive:true});
+const ctx=await browser.newContext({viewport:{width:915,height:412},hasTouch:true,isMobile:true,recordVideo:{dir:dir+'/qc/video-v6',size:{width:915,height:412}}});
+await ctx.addInitScript(()=>localStorage.setItem('rimba-strike-save-v6',JSON.stringify({unlocked:10,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:true})));
+const page=await ctx.newPage(); const errors=[],bad=[];
+page.on('pageerror',e=>errors.push(e.message)); page.on('response',r=>{if(r.status()>=400)bad.push(r.url()+' '+r.status());});
+const shot=n=>page.screenshot({path:`${dir}/qc/v6-${n}.jpg`,type:'jpeg',quality:88});
+const state=()=>page.evaluate(()=>window.RS?window.RS.state():null);
+const waitScr=async(s,t=60000)=>{await page.waitForFunction(ss=>window.RS&&ss.includes(window.RS.state().screen),s,{timeout:t}).catch(()=>{});return state();};
+await page.goto(`http://127.0.0.1:${port}/?qc=1`);
+let s=await waitScr(['logo']); check('logo v6',s?.version==='v6',JSON.stringify(s)); await page.waitForTimeout(600); await shot('logo');
+await page.touchscreen.tap(457,206);
+s=await waitScr(['loading','cutscene']); if(s.screen==='loading')await shot('loading');
+s=await waitScr(['cutscene']); check('cutscene after loading all assets',s?.screen==='cutscene'); await page.waitForTimeout(700); await shot('cutscene1');
+await page.touchscreen.tap(650,150); await page.waitForTimeout(700); await shot('cutscene2');
+await page.touchscreen.tap(70,35); s=await waitScr(['lobby']); check('lobby unlocked10',s?.unlocked===10,JSON.stringify(s));
+await page.waitForTimeout(500); await shot('lobby-stages');
+// start stage1 via keyboard
+await page.keyboard.press('Enter'); s=await waitScr(['play']); await page.waitForTimeout(1200);
+check('stage1 long world',s?.world>=9000,JSON.stringify(s)); await shot('stage1-start');
+// multitouch: analog drag right + FIRE + JUMP via CDP
+const cdp=await ctx.newCDPSession(page);
+const touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts});
+await touch('touchStart',[{x:180,y:320,id:1},{x:853,y:346,id:2}]);
+await page.waitForTimeout(250);
+await touch('touchMove',[{x:235,y:315,id:1},{x:853,y:346,id:2}]);
+await page.waitForTimeout(900);
+let s2=await state(); check('analog drag moves hero',s2.x>s.x+40,`x ${s.x}->${s2.x} analog=${JSON.stringify(s2.analog)}`);
+await shot('analog-fire');
+await touch('touchStart',[{x:235,y:315,id:1},{x:853,y:346,id:2},{x:757,y:346,id:3}]);
+await page.waitForTimeout(500); await shot('analog-fire-jump');
+await touch('touchEnd',[]);
+check('0 errors',errors.length===0,errors.join(';')); check('0 bad requests',bad.length===0,bad.join(';'));
+// every stage: length + boss
+const stages=[];
+for(let i=0;i<10;i++){
+ await page.evaluate(l=>{const sc=window.RS_GAME.scene.getScene('play');sc.scene.restart({level:l,score:0,lives:3});},i);
+ await page.waitForTimeout(900);
+ let st=await state();
+ await page.evaluate(()=>{window.RS.debug.god();window.RS.debug.warp(window.RS.state().world-580);});
+ await page.waitForTimeout(1600); st=await state();
+ stages.push({stage:i+1,name:st.stageName,world:st.world,traverseSec:Math.round(st.world/272),boss:st.bossKind,bossActive:st.bossActive,bossHp:st.bossHp});
+ check('stage '+(i+1)+' long+boss',st.world>=9000&&st.bossActive,JSON.stringify(stages[i]));
+ if(i===0||i===4||i===9)await shot('stage'+(i+1)+'-boss');
+}
+fs.writeFileSync(dir+'/qc/v6-stages.json',JSON.stringify(stages,null,1));
+console.log(JSON.stringify(stages,null,1));
+await ctx.close(); await browser.close(); server.close();
+console.log(fails.length?'FAILS: '+fails.join(', '):'ALL PASS');
+process.exit(fails.length?1:0);
