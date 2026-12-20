@@ -1,7 +1,7 @@
-// RIMBA STRIKE v7 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
+// RIMBA STRIKE v8 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
 // Story: Arka, last runner of the Kapuas, vs Warlord Kala who seized Pelabuhan Senja
 // and woke the Rimba Guardian. Logo -> loading -> cutscene -> lobby -> gameplay.
-let W=960,H=540,GROUND=478; const VERSION='v7';
+let W=960,H=540,GROUND=478; const VERSION='v8';
 const FONT='BigShoulders',UIFONT='InstrumentSans';
 function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
  if(ar>=16/9){H=460;W=Math.min(990,Math.max(820,Math.round(460*ar)));}else{W=820;H=Math.min(590,Math.max(460,Math.round(820/ar)));}
@@ -38,9 +38,9 @@ const LEVELS=Array.from({length:10},(_,i)=>makeLevel(i));
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 const QC=new URLSearchParams(location.search).has('qc');
 // ---- save / progress ----
-const SAVE_KEY='rimba-strike-save-v7';
+const SAVE_KEY='rimba-strike-save-v8';
 function loadSave(){try{return Object.assign({unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false},
- JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false};}}
+ JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v7')||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false};}}
 let SAVE=loadSave();let LIGHT=false; // auto light mode for weak phones
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
 function goLandscape(){
@@ -136,7 +136,7 @@ class Boot extends Phaser.Scene{
   const fill=this.add.rectangle(W/2-bw/2+3,H*.76,4,12,0xffd23e).setOrigin(0,.5);
   const pct=txt(this,W/2,H*.83,'0%',Math.round(H*.04),'#fff');this._loadErrors=[];this._loaded=0;const fileTxt=txt(this,W/2,H*.895,'',Math.round(H*.03),'#ffe9a8',UIFONT);this._fileTxt=fileTxt;
   const tips=['TIP: Aim up + fire for drones.','TIP: Grenades (K) clear cover and crowds.','TIP: Rescue prisoners for score + grenades.',
-   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.'];
+   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.','TIP: Double jump! Tap JUMP again mid-air to dodge bullets.'];
   txt(this,W/2,H*.945,tips[Math.floor(Math.random()*tips.length)],Math.round(H*.033),'#ffe9a8',UIFONT);
   this.load.on('progress',p=>{fill.width=Math.max(4,(bw-6)*p);pct.setText(Math.round(p*100)+'%');});
   this.load.on('filecomplete',f=>{this._loaded++;fileTxt.setText(this._loaded+' files loaded');});
@@ -279,7 +279,7 @@ class Play extends Phaser.Scene{
   this.grenades=this.resume?(this.resume.grenades??3):3;
   this.facing=1;this.invulnUntil=0;this.lastShot=0;this.lastGrenade=0;
   this.bossActive=false;this.bossDead=false;this.over=false;this.dying=false;this.pose='';
-  this.coyoteUntil=0;this.jumpBufferUntil=0;this.wasGround=false;this.dropUntil=0;this.recoilUntil=0;
+  this.coyoteUntil=0;this.jumpBufferUntil=0;this.jumps=0;this.wasGround=false;this.dropUntil=0;this.recoilUntil=0;
   this.cpIndex=L.checkpoints.filter(x=>this.resume&&this.resume.x>=x).length;this.checkpointDone=this.cpIndex>0;
   this.physics.world.setBounds(0,0,L.world,H+240);
   this.cameras.main.setBounds(0,0,L.world,H);
@@ -294,9 +294,13 @@ class Play extends Phaser.Scene{
   L.pits.forEach(([a,b])=>{segs.push([segStart,a]);segStart=b;});segs.push([segStart,L.world]);
   segs.forEach(([a,b])=>{
    const w=b-a;if(w<=0)return;
-   // textured terrain from real obstacle art — no flat green blocks (kritik Zulfan)
+   // TANAH TIDAK BOLEH ILANG (kritik Zulfan 20 Des 11:48): base tanah solid dulu,
+   // baru tekstur art di atasnya — tile batu punya celah transparan antar batu,
+   // tanpa base solid background tembus = tanah kelihatan hilang.
+   this.add.rectangle(a+w/2,GROUND+31,w,62,this.level%2?0x4a4238:0x3d3220).setDepth(-2);
+   this.add.rectangle(a+w/2,GROUND+52,w,20,this.level%2?0x332c24:0x2a2114).setDepth(-2);
    const gt=this.add.tileSprite(a+w/2,GROUND+31,w,62,this.level%2?'barrier':'rock').setDepth(-1);
-   gt.setTileScale(.62,.62);gt.setTint(this.level%2?0x8d8378:0x6f7d5a);
+   gt.setTileScale(.62,.62);gt.setTint(this.level%2?0x8d8378:0x6f7d5a);gt.setAlpha(.82);
    const top=this.add.tileSprite(a+w/2,GROUND+3,w,14,this.level%2?'barrier':'bridge').setDepth(-1);
    top.setTileScale(.5,.22);top.setTint(this.level%2?0xcbb59a:0xa8c686);
    for(let x=a+90;x<b-40;x+=720)this.add.image(x,GROUND-14,this.level%2?'barrier':'rock').setScale(.34).setDepth(-1).setAlpha(.8);
@@ -318,15 +322,15 @@ class Play extends Phaser.Scene{
   });
   this.covers=this.physics.add.staticGroup();
   const addCover=(x,kind,yOff=38)=>{
-   const c=this.covers.create(x,GROUND-yOff,kind).setScale(.57).setDepth(2);
+   const c=this.covers.create(x,GROUND-yOff,kind).setScale(.45).setDepth(2);
    c.setData({kind,hp:kind==='barrel'?1:kind==='medcrate'?2:4});c.refreshBody();
    c.body.setSize(125,108).setOffset(32,42);return c;};
   L.covers.forEach(([x,kind])=>addCover(x,kind));
-  (L.stacks||[]).forEach(x=>{addCover(x,'crate');addCover(x,'crate',112);});
+  (L.stacks||[]).forEach(x=>{addCover(x,'crate');addCover(x,'crate',88);});
   L.checkpoints.forEach(x=>addCover(x+120,'medcrate'));
   this.spikeGroup=this.physics.add.staticGroup();
   L.spikes.forEach(x=>{
-   const sp=this.spikeGroup.create(x,GROUND-26,'spikes').setScale(.5).setDepth(2);
+   const sp=this.spikeGroup.create(x,GROUND-20,'spikes').setScale(.42).setDepth(2);
    if(this.level%2)sp.setTint(0xffcc80);
    sp.refreshBody();sp.body.setSize(120,62).setOffset(35,88);
   });
@@ -335,22 +339,22 @@ class Play extends Phaser.Scene{
   const bridgeBody=this.add.rectangle((ba+bb)/2,GROUND+7,bb-ba,14,0,0);
   this.physics.add.existing(bridgeBody,true);this.groundBodies.add(bridgeBody);
   const[ma,mb]=L.pits[L.mover];
-  this.mover=this.physics.add.image((ma+mb)/2,GROUND-58,this.level?'barrier':'bridge').setScale(.57).setDepth(2);
+  this.mover=this.physics.add.image((ma+mb)/2,GROUND-58,this.level?'barrier':'bridge').setScale(.5).setDepth(2);
   this.mover.body.setAllowGravity(false);this.mover.setImmovable(true);
   this.mover.body.setSize(this.mover.width*.8,26).setOffset(this.mover.width*.1,this.mover.height*.42);
   this.moverBaseX=(ma+mb)/2;this.moverBaseY=GROUND-58;this.moverPrevX=this.mover.x;this.moverPrevY=this.mover.y;
-  L.decor.forEach(([x,kind])=>this.add.image(x,GROUND-42,kind).setScale(.6).setDepth(-1).setAlpha(.95));
+  L.decor.forEach(([x,kind])=>this.add.image(x,GROUND-34,kind).setScale(.5).setDepth(-1).setAlpha(.95));
   // checkpoint flag (sign + glow)
   this.cpSigns=L.checkpoints.map(x=>this.add.image(x,GROUND-46,'sign').setScale(.62).setDepth(1));
   this.cpGlows=L.checkpoints.map((x,ci)=>this.add.image(x,GROUND-96,'glow').setTint(0xffd23e).setScale(.8).setDepth(1).setAlpha(ci<this.cpIndex?.85:0));
   // swinging crane hook hazard (level 2)
   if(L.craneHook){
-   this.hook=this.physics.add.image(L.craneHook,150,'barrier').setScale(.55).setDepth(3);
+   this.hook=this.physics.add.image(L.craneHook,150,'barrier').setScale(.45).setDepth(3);
    this.hook.body.setAllowGravity(false);this.hook.setImmovable(true);
    this.hookLine=this.add.rectangle(L.craneHook,60,4,180,0x222222).setDepth(2);
   }
   this.lastSafeX=this.resume?this.resume.x:120;
-  this.hero=this.physics.add.sprite(this.resume?this.resume.x:120,GROUND-80,'hero','idle').setScale(.75).setDepth(5);
+  this.hero=this.physics.add.sprite(this.resume?this.resume.x:120,GROUND-60,'hero','idle').setScale(.48).setDepth(5); // kritik 11:48: karakter kebesaran susah hindari peluru (147px->94px)
   this.setHeroBody(false);
   this.hero.setCollideWorldBounds(true);this.hero.body.setMaxVelocity(320,900);
   this.physics.add.collider(this.hero,this.groundBodies);
@@ -369,9 +373,9 @@ class Play extends Phaser.Scene{
   this.pickups=this.physics.add.group();
   this.pows=this.physics.add.group();
   L.pows.forEach(x=>{
-   const p=this.pows.create(x,GROUND-34,'pow-tied').setScale(.62).setDepth(3);
+   const p=this.pows.create(x,GROUND-28,'pow-tied').setScale(.5).setDepth(3);
    p.body.setAllowGravity(false);p.setImmovable(true);p.setData({rescued:false});
-   const help=txt(this,x,GROUND-118,'HELP!',17,'#ffe082');help.setDepth(3);
+   const help=txt(this,x,GROUND-96,'HELP!',17,'#ffe082');help.setDepth(3);
    p.setData('help',help);
    this.tweens.add({targets:p,y:GROUND-40,duration:420,yoyo:true,repeat:-1,ease:'Sine.easeInOut'});
   });
@@ -431,7 +435,7 @@ class Play extends Phaser.Scene{
   this.updateHud();
   this.stateFn=()=>({screen:'play',version:VERSION,level:this.level,
    x:Math.round(this.hero.x),y:Math.round(this.hero.y),pose:this.pose,texture:this.hero.frame.name,
-   hp:this.hp,lives:this.lives,score:this.score,kills:this.kills,weapon:this.weapon,grenades:this.grenades,
+   hp:this.hp,lives:this.lives,jumps:this.jumps,heroH:Math.round(this.hero.displayHeight),heroBodyW:Math.round(this.hero.body.width),heroBodyH:Math.round(this.hero.body.height),score:this.score,kills:this.kills,weapon:this.weapon,grenades:this.grenades,
    enemies:this.enemies.countActive(),bossActive:this.bossActive,bossKind:this.L.bossKind,world:this.L.world,stageName:this.L.name,analog:this.analog?{x:+this.analog.x.toFixed(2),y:+this.analog.y.toFixed(2)}:null,
    bossHp:this.boss&&this.boss.active?this.boss.getData('hp'):null,bossDead:this.bossDead,over:this.over,
    checkpoint:this.checkpointDone,cpIndex:this.cpIndex,checkpoints:this.L.checkpoints.length,spawnTotal:this.spawns?this.spawns.length:0,rescuedRun:this.rescuedRun,unlocked:SAVE.unlocked,high:SAVE.high,
@@ -456,9 +460,11 @@ class Play extends Phaser.Scene{
   if(this.physics&&this.L)this.physics.world.setBounds(0,0,this.L.world,H+240);
  }
  setHeroBody(crouch){
-  if(this.crouchBody===crouch)return;this.crouchBody=crouch;
-  if(crouch)this.hero.body.setSize(73,113).setOffset(73,80);
-  else this.hero.body.setSize(59,166).setOffset(81,27);
+  // frame animasi bisa me-reset body ke ukuran frame penuh; kunci ulang bila melar
+  const targetW=crouch?33:25;
+  if(this.crouchBody===crouch&&Math.abs(this.hero.body.width-targetW)<=2)return;this.crouchBody=crouch;
+  if(crouch)this.hero.body.setSize(68,100).setOffset(76,93);
+  else this.hero.body.setSize(52,153).setOffset(84,40); // hitbox ramping 25x73px display
  }
  toggleMute(){this.sound.mute=!this.sound.mute;SAVE.muted=this.sound.mute;writeSave();
   if(!this.sound.mute)startMusic(this);}
@@ -530,7 +536,7 @@ class Play extends Phaser.Scene{
   const rate={rifle:165,spread:255,rapid:78,laser:125}[this.weapon];
   if(time-this.lastShot<rate)return;this.lastShot=time;
   const a=this.aimDir(inp,onGround),crouch=inp.down&&onGround&&!inp.left&&!inp.right;
-  const mx=this.hero.x+a.dx*52,my=this.hero.y+(crouch?2:-26)+a.dy*44;
+  const mx=this.hero.x+a.dx*34,my=this.hero.y+(crouch?2:-16)+a.dy*30;
   const angles=this.weapon==='spread'?[-.27,-.135,0,.135,.27]:[0];
   const base=Math.atan2(a.dy,a.dx);
   angles.forEach(off=>{
@@ -552,7 +558,7 @@ class Play extends Phaser.Scene{
   this.lastGrenade=now;this.grenades--;this.updateHud();
   this.pose='grenade';this.hero.stop();this.hero.setFrame('grenade');
   this.time.delayedCall(320,()=>{if(this.pose==='grenade')this.pose='';});
-  const g=this.grenadeGroup.create(this.hero.x+this.facing*30,this.hero.y-64,'grenade');
+  const g=this.grenadeGroup.create(this.hero.x+this.facing*22,this.hero.y-42,'grenade');
   if(!g)return;
   g.setDepth(6).setScale(.62);g.body.setSize(40,40);
   g.setVelocity(this.facing*430,-430);g.setAngularVelocity(this.facing*540);g.setBounce(.35);
@@ -591,11 +597,11 @@ class Play extends Phaser.Scene{
  }
  spawn(kind,x){
   let e;const lvl=this.level;
-  if(kind==='runner'){e=this.enemies.create(x,GROUND-62,'soldier0').setScale(.71);e.setData({kind,hp:1,score:100});e.play('erun');}
-  else if(kind==='kneel'){e=this.enemies.create(x,GROUND-62,'soldier-kneel').setScale(.71);e.setData({kind,hp:2,score:150,nextShot:this.time.now+900});}
-  else if(kind==='drone'){e=this.enemies.create(x,Math.round(H*.34),'drone').setScale(.85);
+  if(kind==='runner'){e=this.enemies.create(x,GROUND-48,'soldier0').setScale(.52);e.setData({kind,hp:1,score:100,dir:-1,turnAt:0});e.play('erun');}
+  else if(kind==='kneel'){e=this.enemies.create(x,GROUND-48,'soldier-kneel').setScale(.52);e.setData({kind,hp:2,score:150,nextShot:this.time.now+900});}
+  else if(kind==='drone'){e=this.enemies.create(x,Math.round(H*.34),'drone').setScale(.68);
    e.setData({kind,hp:lvl?3:2,score:200,nextShot:this.time.now+1100,baseY:Math.round(H*.34),seed:Math.random()*9});e.body.setAllowGravity(false);}
-  else if(kind==='turret'||kind==='turretHigh'){e=this.enemies.create(x,kind==='turretHigh'?(this.spawnY||GROUND-120):GROUND-42,'turret').setScale(.6);
+  else if(kind==='turret'||kind==='turretHigh'){e=this.enemies.create(x,kind==='turretHigh'?(this.spawnY||GROUND-120):GROUND-42,'turret').setScale(.48);
    e.setData({kind:'turret',hp:5,score:300,nextShot:this.time.now+1000});e.setImmovable(true);e.body.setAllowGravity(false);e.setPushable(false);}
   else if(kind==='boss'){
    const crane=this.L.bossKind==='crane';
@@ -744,7 +750,7 @@ class Play extends Phaser.Scene{
   this.weapon=p.getData('weapon');
   const label=p.getData('label');if(label)label.destroy();
   p.destroy();this.sfx.power.play();playVoice(this,'power');this.score+=250;this.updateHud();
-  this.scorePop(this.hero.x,this.hero.y-112,this.weapon.toUpperCase()+'!');
+  this.scorePop(this.hero.x,this.hero.y-72,this.weapon.toUpperCase()+'!');
  }
  hitCover(c,force){
   if(!c.active)return;
@@ -827,7 +833,8 @@ class Play extends Phaser.Scene{
   this.pickups.getChildren().forEach(p=>{const l=p.getData('label');if(l&&p.active)l.setPosition(p.x,p.y);});
   if(this.cpIndex<this.L.checkpoints.length&&h.x>=this.L.checkpoints[this.cpIndex])this.reachCheckpoint(this.L.checkpoints[this.cpIndex]);
   const onGround=h.body.blocked.down||h.body.touching.down;
-  if(onGround){this.coyoteUntil=time+105;
+  if(onGround){this.coyoteUntil=time+105;this.jumps=0;
+   if(h.rotation!==0){this.tweens.killTweensOf(h);h.setRotation(0);}
    if(!this.wasGround&&!this.dying)this.dust(h.x,GROUND-4,5);}
   this.wasGround=onGround;
   if(Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||Phaser.Input.Keyboard.JustDown(this.keys.Z))
@@ -842,7 +849,14 @@ class Play extends Phaser.Scene{
    else h.setVelocityX(Phaser.Math.Linear(h.body.velocity.x,0,onGround?.45:.12));
    if(time<this.jumpBufferUntil&&time<this.coyoteUntil){
     if(crouch){this.dropUntil=time+240;this.jumpBufferUntil=0;h.y+=8;}
-    else{h.setVelocityY(-635);this.sfx.jump.play();this.jumpBufferUntil=0;this.coyoteUntil=0;this.dust(h.x,h.body.bottom,4);}
+    else{h.setVelocityY(-635);this.jumps=1;this.sfx.jump.play();this.jumpBufferUntil=0;this.coyoteUntil=0;this.dust(h.x,h.body.bottom,4);}
+   }else if(time<this.jumpBufferUntil&&!onGround&&this.jumps===1){
+    // DOUBLE JUMP ala Contra (kritik Zulfan 11:48): lompat sekali susah hindar peluru
+    this.jumpBufferUntil=0;this.jumps=2;h.setVelocityY(-575);this.sfx.jump.play({rate:1.25});
+    this.dust(h.x,h.body.bottom,6);this.spark(h.x,h.body.bottom,0xb7ffb0,5);
+    this.tweens.killTweensOf(h);h.setRotation(0);
+    this.tweens.add({targets:h,rotation:this.facing*Math.PI*2,duration:380,ease:'Quad.easeOut',
+     onComplete:()=>h.setRotation(0)});
    }
    if(!inp.jumpHeld&&h.body.velocity.y<-400)h.setVelocityY(-400);
    h.body.setGravityY(h.body.velocity.y>60?620:0);
@@ -904,23 +918,34 @@ class Play extends Phaser.Scene{
    const kind=e.getData('kind');
    if(e.x<this.cameras.main.scrollX-280&&kind!=='boss'){e.destroy();return;}
    if(kind==='runner'){
-    const dir=e.x>h.x?-1:1;
+    // ANTI muter-muter (kritik 11:48): arah komitmen, hanya belok bila hero jauh
+    // (>200px) dan cooldown lewat; dekat hero terus lurus melewati, tidak ping-pong.
+    let dir=e.getData('dir')||-1;
+    if(Math.abs(e.x-h.x)>200&&time>e.getData('turnAt')){
+     const want=e.x>h.x?-1:1;
+     if(want!==dir){dir=want;e.setData('dir',dir);e.setData('turnAt',time+1400);}
+    }
     e.setVelocityX(dir*(108+Math.min(90,this.level*10)));e.setFlipX(dir>0);
-    e.y+=Math.sin(time/90+e.x/40)*.3;
+    if(e.body.width>55)e.body.setSize(e.width*.42,e.height*.86).setOffset(e.width*.29,e.height*.1);
+    if((e.body.blocked.left||e.body.blocked.right)&&e.body.blocked.down)e.setVelocityY(-420);
    }else if(kind==='drone'){
     e.y=e.getData('baseY')+Math.sin(time/270+e.getData('seed'))*34;
-    e.setVelocityX(e.x>h.x+270?-82:e.x<h.x-40?60:0);
-    e.setRotation(Phaser.Math.Clamp(e.body.velocity.x/900,-.12,.12));
+    // hover halus di depan hero, kecepatan proporsional — tidak bolak-balik muter
+    const tx=h.x+300;
+    e.setVelocityX(Phaser.Math.Clamp((tx-e.x)*1.1,-95,95));
+    e.setRotation(Phaser.Math.Clamp(e.body.velocity.x/1400,-.07,.07));
     if(time>e.getData('nextShot')&&Math.abs(e.x-h.x)<610&&!this.dying){
      e.setData('nextShot',time+1950);this.telegraph(e);
      this.time.delayedCall(240,()=>this.enemyShoot(e));}
    }else if(kind==='kneel'){
-    e.setFlipX(e.x<h.x);
+    if(Math.abs(e.x-h.x)>60)e.setFlipX(e.x<h.x); // hysteresis, tidak flip-flop
     if(time>e.getData('nextShot')&&Math.abs(e.x-h.x)<630&&!this.dying){
      e.setData('nextShot',time+1750);this.telegraph(e);
      this.time.delayedCall(240,()=>this.enemyShoot(e));}
    }else if(kind==='turret'){
-    e.setRotation(Math.sin(time/700+e.x)*.05);
+    // bidik halus ke hero, bukan goyang muter-muter
+    const want=Phaser.Math.Clamp(Math.atan2((h.y-20)-e.y,h.x-e.x)+Math.PI,-.16,.16);
+    e.setRotation(Phaser.Math.Linear(e.rotation,want,.04));
     if(time>e.getData('nextShot')&&Math.abs(e.x-h.x)<690&&!this.dying){
      e.setData('nextShot',time+1550);this.telegraph(e);
      this.time.delayedCall(240,()=>this.enemyShoot(e,.12));}
