@@ -1,10 +1,12 @@
-// RIMBA STRIKE v10 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
-// v10 (skill baru 20 Des): easings.net/GSAP-Motion juice curves via Phaser tweens,
+// RIMBA STRIKE v11 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
+// v11 (analisa scan 24 jam): save berversi kunci stabil + backup dua kunci + ekspor/impor
+// save code, cue ancaman luar layar (musuh/peluru/mortar/boss), retry boss cepat dengan
+// progress HP boss tersimpan. v10: easings.net/GSAP-Motion juice curves via Phaser tweens,
 // Phaser particle emitters (pola tsparticles, tanpa library baru), aksesibilitas
 // gameaccessibilityguidelines (kurangi flash/shake + kontras HUD), SFX FFmpeg synth.
 // Story: Arka, last runner of the Kapuas, vs Warlord Kala who seized Pelabuhan Senja
 // and woke the Rimba Guardian. Logo -> loading -> cutscene -> lobby -> gameplay.
-let W=960,H=540,GROUND=478; const VERSION='v10';
+let W=960,H=540,GROUND=478; const VERSION='v11';
 const FONT='BigShoulders',UIFONT='InstrumentSans';
 function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
  if(ar>=16/9){H=460;W=Math.min(990,Math.max(820,Math.round(460*ar)));}else{W=820;H=Math.min(590,Math.max(460,Math.round(820/ar)));}
@@ -40,13 +42,112 @@ function makeLevel(i){
 const LEVELS=Array.from({length:10},(_,i)=>makeLevel(i));
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 const QC=new URLSearchParams(location.search).has('qc');
-// ---- save / progress ----
-const SAVE_KEY='rimba-strike-save-v10';
+// ---- save / progress (v11: skema berversi, kunci stabil tanpa nomor build,
+// backup dua kunci + rotasi tervalidasi, migrasi berantai dari kunci lama,
+// ekspor/impor save code — analisa scan 24 jam fondasi lintas game) ----
+const SAVE_KEY='rimba-strike-save',SAVE_BACKUP_KEY='rimba-strike-save-backup',SAVE_SCHEMA=2;
+const LEGACY_SAVE_KEYS=['rimba-strike-save-v10','rimba-strike-save-v9','rimba-strike-save-v8','rimba-strike-save-v7','rimba-strike-save-v6','rimba-strike-save-v5'];
 const PREF_REDUCED=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}})();
-function loadSave(){try{return Object.assign({unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false,reduceFlash:PREF_REDUCED,reduceShake:PREF_REDUCED},
- JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v9')||localStorage.getItem('rimba-strike-save-v8')||localStorage.getItem('rimba-strike-save-v7')||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false,reduceFlash:PREF_REDUCED,reduceShake:PREF_REDUCED};}}
+const clampInt=(v,lo,hi,d)=>{v=Math.round(+v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d;};
+function sanitizeCheckpoint(cp){if(!cp||typeof cp!=='object')return null;
+ const level=clampInt(cp.level,0,9,-1),x=+cp.x;if(level<0||!Number.isFinite(x)||x<=0)return null;
+ return{level,x:Math.round(x),score:clampInt(cp.score,0,99999999,0),lives:clampInt(cp.lives,0,9,3),
+  kills:clampInt(cp.kills,0,999999,0),hp:clampInt(cp.hp,1,3,3),
+  weapon:['rifle','spread','rapid','laser'].includes(cp.weapon)?cp.weapon:'rifle',
+  grenades:clampInt(cp.grenades,0,99,3)};}
+function sanitizeBossRetry(br){if(!br||typeof br!=='object')return null;
+ const level=clampInt(br.level,0,9,-1),bossHp=+br.bossHp;
+ if(level<0||!Number.isFinite(bossHp)||bossHp<=0)return null;
+ return{level,bossHp:Math.round(bossHp),bestFrac:Math.max(0,Math.min(1,+br.bestFrac||1)),
+  score:clampInt(br.score,0,99999999,0),kills:clampInt(br.kills,0,999999,0),
+  weapon:['rifle','spread','rapid','laser'].includes(br.weapon)?br.weapon:'rifle',
+  grenades:clampInt(br.grenades,0,99,3)};}
+function sanitizeSave(raw){const d={schema:SAVE_SCHEMA,version:VERSION,unlocked:1,high:0,cleared:false,
+  rescued:0,checkpoint:null,bossRetry:null,leftHand:false,muted:false,
+  reduceFlash:PREF_REDUCED,reduceShake:PREF_REDUCED};
+ if(!raw||typeof raw!=='object')return d;
+ // migrasi berantai: skema <2 (kunci v5-v10) -> tambah bossRetry; field lama tidak dihapus
+ return Object.assign(d,{unlocked:clampInt(raw.unlocked,1,10,1),high:clampInt(raw.high,0,99999999,0),
+  cleared:!!raw.cleared,rescued:clampInt(raw.rescued,0,999999,0),
+  checkpoint:sanitizeCheckpoint(raw.checkpoint),bossRetry:sanitizeBossRetry(raw.bossRetry),
+  leftHand:!!raw.leftHand,muted:!!raw.muted,
+  reduceFlash:raw.reduceFlash===undefined?PREF_REDUCED:!!raw.reduceFlash,
+  reduceShake:raw.reduceShake===undefined?PREF_REDUCED:!!raw.reduceShake});}
+function parseSave(str){if(!str)return null;try{const o=JSON.parse(str);
+ return(o&&typeof o==='object')?sanitizeSave(o):null;}catch(e){return null;}}
+let SAVE_MIGRATED_FROM=null;
+function loadSave(){
+ const primary=parseSave(localStorage.getItem(SAVE_KEY));if(primary)return primary;
+ const backup=parseSave(localStorage.getItem(SAVE_BACKUP_KEY));
+ if(backup){SAVE_MIGRATED_FROM='backup';return backup;}
+ for(const k of LEGACY_SAVE_KEYS){const old=parseSave(localStorage.getItem(k));
+  if(old){SAVE_MIGRATED_FROM=k;return old;}}
+ return sanitizeSave(null);}
 let SAVE=loadSave();let LIGHT=false; // auto light mode for weak phones
-function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
+let _persistAsked=false;
+function writeSave(){try{
+  SAVE=sanitizeSave(SAVE);SAVE.savedAt=Date.now();
+  const json=JSON.stringify(SAVE);
+  if(!parseSave(json))return false; // jangan pernah tulis save tidak valid
+  const prev=localStorage.getItem(SAVE_KEY);
+  if(prev&&prev!==json&&parseSave(prev))localStorage.setItem(SAVE_BACKUP_KEY,prev); // rotasi backup
+  else if(!parseSave(localStorage.getItem(SAVE_BACKUP_KEY)))localStorage.setItem(SAVE_BACKUP_KEY,json);
+  localStorage.setItem(SAVE_KEY,json);
+  if(localStorage.getItem(SAVE_KEY)!==json){ // verifikasi baca-balik, pulihkan bila gagal
+   const bak=localStorage.getItem(SAVE_BACKUP_KEY);if(bak)localStorage.setItem(SAVE_KEY,bak);return false;}
+  if(!_persistAsked&&(SAVE.unlocked>1||SAVE.high>0)){_persistAsked=true;
+   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}}
+  return true;}catch(e){return false;}}
+if(SAVE_MIGRATED_FROM)writeSave(); // hasil migrasi langsung ditulis ke kunci stabil+backup
+addEventListener('pagehide',()=>writeSave());
+// ---- ekspor/impor save code (pindah HP tanpa akun/server) ----
+function saveChecksum(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
+ return h.toString(16).padStart(8,'0');}
+function exportSaveCode(){const payload=JSON.stringify(sanitizeSave(SAVE));
+ const b64=btoa(unescape(encodeURIComponent(payload))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ return 'RIMBA1.'+b64+'.'+saveChecksum(b64);}
+function importSaveCode(code){try{
+  const parts=String(code||'').trim().split('.');
+  if(parts.length!==3||parts[0]!=='RIMBA1')return{ok:false,msg:'Code not recognized (must start with RIMBA1.)'};
+  if(saveChecksum(parts[1])!==parts[2])return{ok:false,msg:'Checksum mismatch — code is damaged or incomplete.'};
+  const b64=parts[1].replace(/-/g,'+').replace(/_/g,'/');
+  const raw=JSON.parse(decodeURIComponent(escape(atob(b64))));
+  const clean=sanitizeSave(raw);
+  SAVE=clean;if(!writeSave())return{ok:false,msg:'Storage write failed on this device.'};
+  return{ok:true,msg:'Save imported: '+clean.unlocked+' stage(s) unlocked, high '+clean.high+'.'};
+ }catch(e){return{ok:false,msg:'Import failed: '+e.message};}}
+// Panel SAVE CODE (DOM, tap besar HP): ekspor salin kode, impor tempel kode.
+function openSavePanel(scene,onImported){
+ if(document.getElementById('savepanel'))return;
+ const ov=document.createElement('div');ov.id='savepanel';
+ ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(4,10,5,.88);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;font-family:InstrumentSans,system-ui,sans-serif';
+ ov.innerHTML='<div style="background:#10240f;border:2px solid #ffd23e;border-radius:14px;padding:16px;width:min(560px,94vw);color:#fff;box-sizing:border-box">'
+  +'<div style="font-family:BigShoulders,sans-serif;font-size:26px;color:#ffd23e;letter-spacing:1px">SAVE CODE</div>'
+  +'<div style="font-size:14px;color:#d7e8d0;margin:6px 0 10px">Export copies your progress as a code. Paste a code on another phone and Import to continue there. Import replaces current progress and returns to the lobby.</div>'
+  +'<textarea id="savecode" rows="4" placeholder="RIMBA1.…" style="width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #ffd23e;background:#071008;color:#ffe9a8;padding:10px;font-size:13px;word-break:break-all"></textarea>'
+  +'<div id="savemsg" style="min-height:20px;font-size:14px;color:#b7ffb0;margin:8px 0"></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button id="saveexport" style="flex:1;min-height:48px;border-radius:10px;border:2px solid #ffd23e;background:#c62828;color:#fff;font-size:17px;font-family:BigShoulders,sans-serif;letter-spacing:1px">EXPORT</button>'
+  +'<button id="saveimport" style="flex:1;min-height:48px;border-radius:10px;border:2px solid #ffd23e;background:#274d27;color:#fff;font-size:17px;font-family:BigShoulders,sans-serif;letter-spacing:1px">IMPORT</button>'
+  +'<button id="saveclose" style="flex:1;min-height:48px;border-radius:10px;border:2px solid #ffd23e;background:#274d27;color:#fff;font-size:17px;font-family:BigShoulders,sans-serif;letter-spacing:1px">CLOSE</button>'
+  +'</div></div>';
+ document.body.appendChild(ov);
+ const ta=ov.querySelector('#savecode'),msg=ov.querySelector('#savemsg');
+ ['pointerdown','pointerup','touchstart','keydown','keyup'].forEach(ev=>
+  ov.addEventListener(ev,e=>e.stopPropagation()));
+ const close=()=>ov.remove();
+ ov.querySelector('#saveclose').addEventListener('click',close);
+ ov.querySelector('#saveexport').addEventListener('click',()=>{
+  ta.value=exportSaveCode();ta.focus();ta.select();
+  msg.textContent='Code ready — copy it somewhere safe.';
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+   navigator.clipboard.writeText(ta.value).then(()=>msg.textContent='Code copied to clipboard. Keep it safe!')
+    .catch(()=>{});});
+ ov.querySelector('#saveimport').addEventListener('click',()=>{
+  const r=importSaveCode(ta.value);msg.textContent=r.msg;
+  msg.style.color=r.ok?'#b7ffb0':'#ff8a80';
+  if(r.ok)setTimeout(()=>{close();if(onImported)onImported();},650);});
+}
 // Aksesibilitas (gameaccessibilityguidelines): kurangi flash/shake, default ikut
 // prefers-reduced-motion perangkat, bisa diubah di lobby/pause, tersimpan di save.
 const reduceFlash=()=>!!SAVE.reduceFlash, reduceShake=()=>!!SAVE.reduceShake;
@@ -148,7 +249,7 @@ class Boot extends Phaser.Scene{
   const fill=this.add.rectangle(W/2-bw/2+3,H*.76,4,12,0xffd23e).setOrigin(0,.5);
   const pct=txt(this,W/2,H*.83,'0%',Math.round(H*.04),'#fff');this._loadErrors=[];this._loaded=0;const fileTxt=txt(this,W/2,H*.895,'',Math.round(H*.03),'#ffe9a8',UIFONT);this._fileTxt=fileTxt;
   const tips=['TIP: Aim up + fire for drones.','TIP: Grenades (K) clear cover and crowds.','TIP: Rescue prisoners for score + grenades.',
-   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.','TIP: Double jump! Tap JUMP again mid-air to dodge bullets.','TIP: FLASH/SHAKE: LOW in the lobby calms flashes and screen shake.'];
+   'TIP: Jump the Guardian shockwave.','TIP: Red target = mortar incoming. Move!','TIP: Crouch under turret fire.','TIP: Double jump! Tap JUMP again mid-air to dodge bullets.','TIP: FLASH/SHAKE: LOW in the lobby calms flashes and screen shake.','TIP: Edge arrows warn of off-screen enemies and bullets.','TIP: Die to a boss? Retry fast — boss damage progress is saved.','TIP: SAVE CODE in the lobby moves progress to another phone.'];
   txt(this,W/2,H*.945,tips[Math.floor(Math.random()*tips.length)],Math.round(H*.033),'#ffe9a8',UIFONT);
   this.load.on('progress',p=>{fill.width=Math.max(4,(bw-6)*p);pct.setText(Math.round(p*100)+'%');});
   this.load.on('filecomplete',f=>{this._loaded++;fileTxt.setText(this._loaded+' files loaded');});
@@ -165,7 +266,12 @@ class Boot extends Phaser.Scene{
   g.fillStyle(0xff5a4e,1);g.fillCircle(7,7,6);g.fillStyle(0xffd23e,1);g.fillCircle(7,7,3);g.generateTexture('ebullet',14,14);g.clear();
   g.fillStyle(0xffffff,1);g.fillCircle(16,16,15);g.generateTexture('glow',32,32);g.clear();
   g.fillStyle(0xd8c9a3,1);g.fillRect(0,0,10,4);g.generateTexture('dust',10,4);g.clear();
-  g.fillStyle(0xffb03a,1);g.fillRoundedRect(0,0,38,26,6);g.lineStyle(3,0x7a3c00,1);g.strokeRoundedRect(1,1,36,24,6);g.generateTexture('capsule',38,26);g.destroy();
+  g.fillStyle(0xffb03a,1);g.fillRoundedRect(0,0,38,26,6);g.lineStyle(3,0x7a3c00,1);g.strokeRoundedRect(1,1,36,24,6);g.generateTexture('capsule',38,26);g.clear();
+  // cue berwarna per tipe sebagai tekstur (tint tidak andal di renderer Canvas HP lemah)
+  [[0xffb03a,'cue-enemy'],[0xff5252,'cue-bullet'],[0xff1744,'cue-boss']].forEach(([col,key])=>{
+   g.fillStyle(0x000000,.85);g.fillTriangle(1,1,33,16,1,31);
+   g.fillStyle(col,1);g.fillTriangle(5,5,29,16,5,27);g.generateTexture(key,34,32);g.clear();});
+  g.destroy();
   const A=this.anims;
   if(!A.exists('run'))A.create({key:'run',frames:[0,1,2,3].map(i=>({key:'hero',frame:'run'+i})),frameRate:13,repeat:-1});
   if(!A.exists('erun'))A.create({key:'erun',frames:['soldier0','soldier2','soldier1','soldier3'].map(k=>({key:k})),frameRate:11,repeat:-1});
@@ -253,19 +359,22 @@ class Title extends Phaser.Scene{
   txt(this,W/2,H*.365,'JUNGLE RUN-AND-GUN  •  '+VERSION+'  •  HIGH '+SAVE.high+(SAVE.cleared?'  •  PORT LIBERATED':''),Math.round(H*.032),'#b7ffb0',UIFONT);
   const bw=Math.min(360,W*.36),bh=Math.max(40,H*.082),cx=W/2;
   let y=H*.45;const step=bh+H*.022;
-  const cp=SAVE.checkpoint;
-  if(cp){mkButton(this,cx,y,bw,bh,'CONTINUE — STAGE '+(cp.level+1),()=>this.start(cp.level,cp),{color:0xc62828,size:21});y+=step;}
+  const cp=SAVE.checkpoint,br=SAVE.bossRetry;
+  if(br){mkButton(this,cx,y,bw,bh,'RETRY BOSS — STAGE '+(br.level+1)+' ('+Math.round(br.bestFrac*100)+'% LEFT)',
+   ()=>this.startBossRetry(),{color:0xc62828,size:19});y+=step;}
+  else if(cp){mkButton(this,cx,y,bw,bh,'CONTINUE — STAGE '+(cp.level+1),()=>this.start(cp.level,cp),{color:0xc62828,size:21});y+=step;}
   mkButton(this,cx,y,bw,bh,cp?'NEW GAME — STAGE 1':'START — STAGE 1',()=>this.start(0),{color:0xc62828,size:21});y+=step;
   // stage select 1-10 (locked until previous cleared)
   const sgW=Math.min(52,bw/10-4);
   for(let i=0;i<10;i++){const un=SAVE.unlocked>i;
    mkButton(this,cx-bw/2+sgW/2+i*(sgW+4),y,sgW,bh*.92,un?String(i+1):'X',()=>this.start(i),{locked:!un,size:17,color:i===9?0xc62828:0x274d27});}
   y+=step;
-  const sw=(bw-12)/2;
-  mkButton(this,cx-sw/2-6,y,sw,bh*.86,'STORY',()=>this.scene.start('cutscene',{mode:'intro'}),{size:18});
-  mkButton(this,cx+sw/2+6,y,sw,bh*.86,this.sound.mute?'SOUND: OFF':'SOUND: ON',()=>{
+  const sw=(bw-12)/2,tw=(bw-16)/3;
+  mkButton(this,cx-tw-8,y,tw,bh*.86,'STORY',()=>this.scene.start('cutscene',{mode:'intro'}),{size:17});
+  mkButton(this,cx,y,tw,bh*.86,this.sound.mute?'SOUND: OFF':'SOUND: ON',()=>{
    this.sound.mute=!this.sound.mute;SAVE.muted=this.sound.mute;writeSave();
-   if(!this.sound.mute)startMusic(this);this.scene.restart();},{size:18});y+=step*.92;
+   if(!this.sound.mute)startMusic(this);this.scene.restart();},{size:17});
+  mkButton(this,cx+tw+8,y,tw,bh*.86,'SAVE CODE',()=>openSavePanel(this,()=>this.scene.restart()),{size:17});y+=step*.92;
   mkButton(this,cx-sw/2-6,y,sw,bh*.86,'CONTROLS: '+(SAVE.leftHand?'LEFT':'RIGHT'),()=>{
    SAVE.leftHand=!SAVE.leftHand;writeSave();this.scene.restart();},{size:16});
   mkButton(this,cx+sw/2+6,y,sw,bh*.86,'FLASH/SHAKE: '+((SAVE.reduceFlash&&SAVE.reduceShake)?'LOW':'FULL'),()=>{
@@ -278,13 +387,20 @@ class Title extends Phaser.Scene{
   this.input.keyboard.once('keydown-SPACE',()=>this.start(cp?cp.level:0,cp));
   this.input.keyboard.once('keydown-ENTER',()=>this.start(cp?cp.level:0,cp));
   window.RS={scene:this,state:()=>({screen:'lobby',version:VERSION,viewW:W,viewH:H,unlocked:SAVE.unlocked,
-   high:SAVE.high,checkpoint:!!SAVE.checkpoint,leftHand:SAVE.leftHand,reduceFlash:reduceFlash(),reduceShake:reduceShake(),
+   high:SAVE.high,checkpoint:!!SAVE.checkpoint,bossRetry:SAVE.bossRetry?{level:SAVE.bossRetry.level,bestFrac:SAVE.bossRetry.bestFrac}:null,
+   saveSchema:SAVE.schema,saveMigratedFrom:SAVE_MIGRATED_FROM,
+   leftHand:SAVE.leftHand,reduceFlash:reduceFlash(),reduceShake:reduceShake(),
    musicPlaying:!!(this.registry.get('music')&&this.registry.get('music').isPlaying)})};
  }
  start(level=0,cp=null){goLandscape();startMusic(this);
+  if(SAVE.bossRetry){SAVE.bossRetry=null;writeSave();} // jalur lain dipilih: retry boss lama gugur
   if(cp)this.scene.start('play',{level,score:cp.score||0,lives:cp.lives??3,kills:cp.kills||0,shots:0,hits:0,
    resume:{x:cp.x,hp:cp.hp||3,weapon:cp.weapon||'rifle',grenades:cp.grenades??3}});
   else this.scene.start('play',{level,score:0,lives:3,kills:0,shots:0,hits:0});}
+ startBossRetry(){const br=SAVE.bossRetry;if(!br)return;goLandscape();startMusic(this);
+  this.scene.start('play',{level:br.level,score:br.score,lives:3,kills:br.kills,shots:0,hits:0,
+   resume:{x:LEVELS[br.level].world-840,hp:3,weapon:br.weapon,grenades:br.grenades,
+    atBoss:true,bossHp:br.bossHp}});}
 }
 
 // ================= GAMEPLAY =================
@@ -423,6 +539,10 @@ class Play extends Phaser.Scene{
   L.turrets.forEach(([x,y])=>this.spawns.push({x:x-40,kind:'turretHigh',n:1,done:false,ty:GROUND-(478-y)}));
   S(L.world-820,'boss',1);
   if(this.resume)this.spawns.forEach(s=>{if(s.kind!=='boss'&&s.x<this.hero.x-500)s.done=true;});
+  this.mortarShells=[];this.cueInfo={count:0,types:[]};this.bossBestFrac=null;
+  if(this.resume&&this.resume.atBoss){ // retry boss cepat: langsung di arena, boss sudah bangun
+   this.spawns.forEach(s=>{if(s.kind==='boss')s.done=true;});
+   this.spawn('boss');}
   this.keys=this.input.keyboard.addKeys('LEFT,RIGHT,UP,DOWN,A,D,W,S,SPACE,Z,X,J,K,L,P,M,ESC');
   this.input.addPointer(4);
   this.touch={left:false,right:false,up:false,down:false,fire:false,jump:false,grenade:false};
@@ -459,6 +579,13 @@ class Play extends Phaser.Scene{
    this.pauseTxt=this.add.text(W-42,116,'❚❚',{fontSize:'15px',color:'#fff'}).setOrigin(.5).setScrollFactor(0).setDepth(61);
    this.pauseBtn.on('pointerdown',pause);
   }
+  // cue ancaman luar layar: pool chevron tepi layar (musuh/peluru/mortar/boss)
+  this.cuePool=[];
+  for(let i=0;i<8;i++){
+   const img=this.add.image(0,0,'cue-enemy').setScrollFactor(0).setDepth(57).setVisible(false);
+   const lab=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'15px',color:'#fff',stroke:'#000',strokeThickness:4})
+    .setOrigin(.5).setScrollFactor(0).setDepth(58).setVisible(false);
+   this.cuePool.push({img,lab});}
   this.updateHud();
   this.stateFn=()=>({screen:'play',version:VERSION,level:this.level,
    x:Math.round(this.hero.x),y:Math.round(this.hero.y),pose:this.pose,texture:this.hero.frame.name,
@@ -470,6 +597,8 @@ class Play extends Phaser.Scene{
    musicPlaying:!!(this.registry.get('music')&&this.registry.get('music').isPlaying),
    voiceVol:VOL.voice,sfxVol:VOL.sfx,viewW:W,viewH:H,muted:this.sound.mute,
    fps:Math.round(this.game.loop.actualFps),light:LIGHT,reduceFlash:reduceFlash(),reduceShake:reduceShake(),
+   cues:this.cueInfo,bossBestFrac:this.bossBestFrac,saveSchema:SAVE.schema,
+   bossRetrySaved:!!(SAVE.bossRetry&&SAVE.bossRetry.level===this.level),
    juice:{...this.juice},particleCap:this._particleCap||0,
    particlesAlive:[this.fxMuzzle,this.fxHit,this.fxDust,this.fxBoom,this.fxSplash]
     .reduce((a,e)=>a+(e&&e.getAliveParticleCount?e.getAliveParticleCount():0),0)});
@@ -675,13 +804,20 @@ class Play extends Phaser.Scene{
   else if(kind==='boss'){
    const crane=this.L.bossKind==='crane';
    e=this.enemies.create(this.L.world-330,GROUND-(crane?172:118),crane?'boss2':'boss').setScale(crane?1.18:.94);
-   const hp=this.L.bossHp||(crane?72:42);
-   e.setData({kind,hp,maxHp:hp,score:2000,nextShot:this.time.now+1500,summonAt:0,specialAt:this.time.now+2600,
-    shieldUntil:0,shieldPhase:0,waking:!crane,homeX:this.L.world-330});
+   const maxHp=this.L.bossHp||(crane?72:42);
+   const retryHp=(this.resume&&this.resume.atBoss&&this.resume.bossHp)
+    ?Math.max(Math.ceil(maxHp*.3),Math.min(maxHp,Math.round(this.resume.bossHp))):maxHp;
+   const hp=retryHp;this.bossBestFrac=hp/maxHp;
+   e.setData({kind,hp,maxHp,score:2000,nextShot:this.time.now+(this.resume&&this.resume.atBoss?1700:1500),
+    summonAt:0,specialAt:this.time.now+2600,
+    shieldUntil:0,shieldPhase:0,waking:!crane&&!(this.resume&&this.resume.atBoss),homeX:this.L.world-330});
    e.setImmovable(true);e.body.setAllowGravity(false);e.setPushable(false);
    e.play(crane?'boss2idle':'bossidle');this.boss=e;this.bossActive=true;
    playVoice(this,crane?'boss2':'boss');
-   this.bossBarBg.setVisible(true);this.bossBar.setVisible(true);this.bossBar.width=412;
+   this.bossBarBg.setVisible(true);this.bossBar.setVisible(true);this.bossBar.width=412*hp/maxHp;
+   if(!(this.resume&&this.resume.atBoss)){ // snapshot masuk arena: retry dari sini, skor anti-farm
+    SAVE.bossRetry={level:this.level,bossHp:hp,bestFrac:hp/maxHp,score:this.score,kills:this.kills,
+     weapon:this.weapon,grenades:this.grenades};writeSave();}
    this.bossLabel.setText((crane?'KALA\'S CRANE MECH':'RIMBA GUARDIAN')+' — STAGE '+(this.level+1)+' BOSS');
    camShake(this,460,.007);
    this.cameras.main.setBounds(this.L.world-W,0,W,H);
@@ -740,8 +876,10 @@ class Play extends Phaser.Scene{
     const mark=this.add.circle(tx,GROUND-8,44,0xff2222,.4).setDepth(3).setStrokeStyle(3,0xff5252);
     this.tweens.add({targets:mark,alpha:.12,duration:210,yoyo:true,repeat:3});
     const m=this.add.image(tx,-40,'mortar').setScale(.55).setDepth(7).setRotation(.5);
+    this.mortarShells.push(m);
     this.time.delayedCall(i*190,()=>{
      this.tweens.add({targets:m,y:GROUND-16,duration:820,ease:'Quad.easeIn',onComplete:()=>{
+      this.mortarShells=this.mortarShells.filter(x=>x!==m);
       m.destroy();mark.destroy();this.explosion(tx,GROUND-30,1.5);this.sfx.boom.play();
       if(Math.abs(this.hero.x-tx)<78&&this.hero.y>GROUND-120)this.hurtHero();}});});
    });
@@ -750,6 +888,11 @@ class Play extends Phaser.Scene{
  afterBossHit(e){
   const frac=Math.max(0,e.getData('hp')/e.getData('maxHp'));
   this.bossBar.width=412*frac;
+  if(this.bossBestFrac===null||frac<this.bossBestFrac)this.bossBestFrac=frac;
+  const br=SAVE.bossRetry;
+  if(br&&br.level===this.level&&frac<br.bestFrac&&e.getData('hp')>0){
+   br.bestFrac=frac;br.bossHp=Math.max(Math.ceil(e.getData('maxHp')*.3),e.getData('hp'));
+   if(this.time.now-(this._brWriteAt||0)>800){this._brWriteAt=this.time.now;writeSave();}}
   if(frac<.4&&e.texture.key!==(this.L.bossKind==='crane'?'boss2-damaged':'boss-damaged')){
    e.stop();e.setTexture(this.L.bossKind==='crane'?'boss2-damaged':'boss-damaged');}
   if(this.L.bossKind==='crane'){ // crane shield phases at 66% / 33%
@@ -878,19 +1021,32 @@ class Play extends Phaser.Scene{
   this.dying=true;this.lives--;this.explosion(this.hero.x,this.hero.y,1.3);
   this.hero.stop();this.hero.setFrame('death');this.hero.setVelocity(-this.facing*90,-300);
   this.updateHud();
-  this.time.delayedCall(1150,()=>{
+  const inBoss=this.bossActive&&this.boss&&this.boss.active&&!this.bossDead;
+  if(inBoss){const br=SAVE.bossRetry,frac=Math.max(0,this.boss.getData('hp')/this.boss.getData('maxHp'));
+   if(br&&br.level===this.level){br.bestFrac=Math.min(br.bestFrac,frac);
+    br.bossHp=Math.max(Math.ceil(this.boss.getData('maxHp')*.3),this.boss.getData('hp'));}
+   writeSave();}
+  this.time.delayedCall(inBoss?700:1150,()=>{ // retry boss cepat, HP boss tetap (progress)
    if(this.lives<0){this.gameOver(false);return;}
    this.hp=3;this.dying=false;this.weapon='rifle';
    const rx=this.bossActive?this.L.world-W+150:Math.max(120,this.cameras.main.scrollX+150);
    this.hero.setPosition(rx,GROUND-170);this.hero.setVelocity(0,0);this.hero.setFrame('fall');this.hero.alpha=1;
    this.invulnUntil=this.time.now+2300;this.updateHud();
+   if(inBoss&&this.boss&&this.boss.active){
+    this.ebullets.getChildren().slice().forEach(b=>b.destroy());
+    this.enemies.getChildren().slice().forEach(e=>{if(e.active&&e.getData('kind')!=='boss')e.destroy();});
+    this.boss.setData('nextShot',this.time.now+1600);
+    this.boss.setData('specialAt',this.time.now+2200);
+    const pct=Math.round(this.boss.getData('hp')/this.boss.getData('maxHp')*100);
+    const b=txt(this,W/2,H*.3,'BOSS '+pct+'% LEFT — GO!',34,'#ffd23e').setScrollFactor(0).setDepth(55);
+    this.tweens.add({targets:b,alpha:0,delay:900,duration:500,onComplete:()=>b.destroy()});}
   });
  }
  levelClear(){
   if(this.over)return;this.over=true;
   const last=this.level>=9;
   playVoice(this,last?'win':'clear');this.hitstop(90);
-  SAVE.unlocked=Math.max(SAVE.unlocked,Math.min(10,this.level+2));SAVE.checkpoint=null;
+  SAVE.unlocked=Math.max(SAVE.unlocked,Math.min(10,this.level+2));SAVE.checkpoint=null;SAVE.bossRetry=null;
   if(last)SAVE.cleared=true;
   SAVE.high=Math.max(SAVE.high,this.score);writeSave();
   const banner=txt(this,W/2,H*.32,this.level>=9?'FINAL BOSS DOWN!':'STAGE '+(this.level+1)+' CLEAR!',48,'#ffd23e')
@@ -907,15 +1063,48 @@ class Play extends Phaser.Scene{
  }
  gameOver(won){
   this.over=true;SAVE.high=Math.max(SAVE.high,this.score);writeSave();
-  this.scene.start('end',{won,score:this.score,kills:this.kills,shots:this.shots,hits:this.hits,rescuedRun:this.rescuedRun});
+  const br=(!won&&SAVE.bossRetry&&SAVE.bossRetry.level===this.level)?{...SAVE.bossRetry}:null;
+  this.scene.start('end',{won,score:this.score,kills:this.kills,shots:this.shots,hits:this.hits,
+   rescuedRun:this.rescuedRun,bossRetry:br});
  }
  setPose(pose,texture){
   if(this.pose===pose)return;this.pose=pose;
   if(pose==='run'){if(!this.hero.anims.isPlaying||this.hero.anims.currentAnim.key!=='run')this.hero.play('run');}
   else{this.hero.stop();this.hero.setFrame(texture.replace('hero-',''));}
  }
+ updateCues(time){
+  if(time-(this._cueAt||0)<70||!this.cuePool)return;this._cueAt=time;
+  const cam=this.cameras.main,vx=cam.scrollX,vy=cam.scrollY,h=this.hero;
+  const outside=(x,y,m)=>x<vx-m||x>vx+W+m||y<vy-m||y>vy+H+m;
+  const threats=[];
+  this.ebullets.getChildren().forEach(b=>{if(!b.active)return;
+   const d=Math.hypot(b.x-h.x,b.y-h.y);
+   if(d<1300&&outside(b.x,b.y,6))threats.push({x:b.x,y:b.y,type:'bullet',prio:0,dist:d});});
+  (this.mortarShells||[]).forEach(m=>{if(!m.active)return;
+   if(m.y<vy+4)threats.push({x:m.x,y:m.y,type:'mortar',prio:0,dist:Math.abs(m.x-h.x)});});
+  this.enemies.getChildren().forEach(e=>{if(!e.active||e.getData('dead'))return;
+   const d=Math.hypot(e.x-h.x,e.y-h.y),boss=e.getData('kind')==='boss';
+   if(d<1500&&outside(e.x,e.y,10))threats.push({x:e.x,y:e.y,type:boss?'boss':'enemy',prio:boss?1:2,dist:d});});
+  threats.sort((a,b)=>a.prio-b.prio||a.dist-b.dist);
+  const shown=threats.slice(0,8);
+  const style={bullet:{tex:'cue-bullet',label:'!',scale:1.05},mortar:{tex:'cue-bullet',label:'!',scale:1.05},
+   boss:{tex:'cue-boss',label:'BOSS',scale:1.5},enemy:{tex:'cue-enemy',label:'',scale:1}};
+  this.cuePool.forEach((c,i)=>{
+   const t=shown[i];
+   if(!t){c.img.setVisible(false);c.lab.setVisible(false);return;}
+   let sx=Phaser.Math.Clamp(t.x-vx,38,W-38),sy=Phaser.Math.Clamp(t.y-vy,56,H-56);
+   if((sx<=40||sx>=W-40)&&sy>H-185)sy=H-185; // jangan ketutup analog/tombol aksi
+   const dx=(t.x-vx)-sx,dy=(t.y-vy)-sy,st=style[t.type];
+   c.img.setTexture(st.tex).setPosition(sx,sy).setRotation(Math.atan2(dy,dx))
+    .setScale(st.scale*1.3).setAlpha(.78+.22*Math.sin(time/140+i*1.3)).setVisible(true);
+   c.lab.setPosition(sx,sy-24).setText(st.label).setVisible(!!st.label);});
+  this.cueInfo={count:shown.length,types:shown.map(t=>t.type)};
+  if(shown.some(t=>t.type==='bullet'||t.type==='mortar')&&time>(this._cueSndAt||0)){
+   this._cueSndAt=time+1100;playSfx(this,'whistle',.1);} // pasangan audio, visual tetap utama
+ }
  update(time,delta){
   if(this.over)return;
+  this.updateCues(time);
   // auto light mode: sustained low FPS -> cut effects/spawns (kritik Zulfan 22:16)
   if(!LIGHT&&delta>0){this._fpsEma=this._fpsEma?this._fpsEma*.96+(1000/delta)*.04:1000/delta;
    if(time>3500&&this._fpsEma<42){LIGHT=true;
@@ -1075,17 +1264,27 @@ class Pause extends Phaser.Scene{
    Math.round(H*.034),'#b7ffb0',UIFONT);
   txt(this,W/2,H*.315,isTouch?'Move/aim • JUMP • FIRE • BOMB (grenade)':'Arrows/AD move • Up/Down aim • SPACE jump • X fire • K grenade',
    Math.round(H*.03),'#ffe9a8',UIFONT);
-  const bw=Math.min(330,W*.4),bh=Math.max(38,H*.078);let y=H*.415;const step=bh+H*.02;
+  const bw=Math.min(330,W*.4),bh=Math.max(34,H*.07);let y=H*.375;const step=bh+H*.016;
   const resume=()=>{this.scene.stop();this.scene.resume('play');startMusic(this);window.RS={scene:play,state:play.stateFn,debug:play.debugFn};};
   mkButton(this,W/2,y,bw,bh,'RESUME',resume,{color:0xc62828,size:23});y+=step;
-  mkButton(this,W/2,y,bw,bh,'RESTART LEVEL',()=>{this.scene.stop();
-   this.scene.start('play',{level:play.level,score:0,lives:3});},{size:21});y+=step;
+  if(play.bossActive&&play.boss&&play.boss.active){
+   const pct=Math.round(play.boss.getData('hp')/play.boss.getData('maxHp')*100);
+   mkButton(this,W/2,y,bw,bh,'RETRY BOSS ('+pct+'% LEFT)',()=>{this.scene.stop();
+    const br=SAVE.bossRetry;
+    this.scene.start('play',{level:play.level,score:br?br.score:play.score,lives:3,
+     kills:br?br.kills:play.kills,resume:{x:play.L.world-840,hp:3,
+      weapon:br?br.weapon:'rifle',grenades:br?br.grenades:3,atBoss:true,
+      bossHp:play.boss.getData('hp')}});},{color:0xc62828,size:20});y+=step;
+  }else{mkButton(this,W/2,y,bw,bh,'RESTART LEVEL',()=>{this.scene.stop();
+   this.scene.start('play',{level:play.level,score:0,lives:3});},{size:21});y+=step;}
   mkButton(this,W/2,y,bw,bh,'CONTROLS: '+(SAVE.leftHand?'LEFT-HAND':'RIGHT-HAND')+' (RESTARTS LEVEL)',()=>{
    SAVE.leftHand=!SAVE.leftHand;writeSave();this.scene.stop();
    this.scene.start('play',{level:play.level,score:play.score,lives:play.lives,kills:play.kills,
     resume:{x:play.hero.x,hp:play.hp,weapon:play.weapon,grenades:play.grenades}});},{size:17});y+=step;
   mkButton(this,W/2,y,bw,bh,'FLASH/SHAKE: '+((SAVE.reduceFlash&&SAVE.reduceShake)?'LOW':'FULL'),()=>{
    const low=!(SAVE.reduceFlash&&SAVE.reduceShake);SAVE.reduceFlash=low;SAVE.reduceShake=low;writeSave();this.scene.restart();},{size:18});y+=step;
+  mkButton(this,W/2,y,bw,bh,'SAVE CODE',()=>openSavePanel(this,()=>{
+   this.scene.stop('play');this.scene.stop();this.scene.start('title');}),{size:20});y+=step;
   mkButton(this,W/2,y,bw,bh,'LOBBY',()=>{this.scene.stop('play');this.scene.stop();this.scene.start('title');},{size:21});
   this.input.keyboard.once('keydown-P',resume);
   this.input.keyboard.once('keydown-ESC',resume);
@@ -1096,7 +1295,7 @@ class Pause extends Phaser.Scene{
 class End extends Phaser.Scene{
  constructor(){super('end');}
  init(d){this.won=d.won;this.score=d.score||0;this.kills=d.kills||0;this.shots=d.shots||0;
-  this.hits=d.hits||0;this.rescuedRun=d.rescuedRun||0;}
+  this.hits=d.hits||0;this.rescuedRun=d.rescuedRun||0;this.bossRetry=d.bossRetry||null;}
  create(){
   this.add.image(W/2,H/2,this.won?'poster':'bg-city').setDisplaySize(W,H);
   this.add.rectangle(W/2,H/2,W,H,0x000000,.55);
@@ -1112,13 +1311,22 @@ class End extends Phaser.Scene{
   const acc=this.shots?Math.round(this.hits/this.shots*100):0;
   txt(this,W/2,H*.44,'SCORE '+this.score+'    KILLS '+this.kills+'    ACCURACY '+acc+'%',Math.round(H*.05),'#b7ffb0');
   txt(this,W/2,H*.53,'PRISONERS RESCUED '+this.rescuedRun+'    HIGH SCORE '+SAVE.high,Math.round(H*.038),'#ffe9a8');
-  const bw=Math.min(320,W*.38),bh=Math.max(46,H*.095);
-  mkButton(this,W/2,H*.68,bw,bh,'PLAY AGAIN',()=>{goLandscape();this.scene.start('play',{level:0,score:0,lives:3});},
+  const bw=Math.min(340,W*.4),bh=Math.max(44,H*.09),br=this.bossRetry;
+  if(br)txt(this,W/2,H*.605,'BOSS LEFT AT '+Math.round(br.bestFrac*100)+'% — progress saved, retry fast!',
+   Math.round(H*.036),'#ffd23e');
+  if(br)mkButton(this,W/2,H*.68,bw,bh,'RETRY BOSS — STAGE '+(br.level+1),()=>{goLandscape();
+   this.scene.start('play',{level:br.level,score:br.score,lives:3,kills:br.kills,shots:0,hits:0,
+    resume:{x:LEVELS[br.level].world-840,hp:3,weapon:br.weapon,grenades:br.grenades,
+     atBoss:true,bossHp:br.bossHp}});},{color:0xc62828,size:23});
+  else mkButton(this,W/2,H*.68,bw,bh,'PLAY AGAIN',()=>{goLandscape();this.scene.start('play',{level:0,score:0,lives:3});},
    {color:0xc62828,size:24});
-  mkButton(this,W/2,H*.68+bh+H*.03,bw,bh*.85,'LOBBY',()=>this.scene.start('title'),{size:20});
+  const rw=(bw-12)/2,ry=H*.68+bh+H*.025;
+  mkButton(this,W/2-rw/2-6,ry,rw,bh*.85,'LOBBY',()=>this.scene.start('title'),{size:20});
+  mkButton(this,W/2+rw/2+6,ry,rw,bh*.85,'SAVE CODE',()=>openSavePanel(this,()=>this.scene.start('title')),{size:19});
   txt(this,W/2,H*.955,'by Zulfan Amin Taufiq (Tenguu_0) + muse.ai',Math.round(H*.028),'#cfd8dc',UIFONT);
   startMusic(this);
-  window.RS={scene:this,state:()=>({screen:'end',won:this.won,score:this.score,kills:this.kills,version:VERSION})};
+  window.RS={scene:this,state:()=>({screen:'end',won:this.won,score:this.score,kills:this.kills,version:VERSION,
+   bossRetryFrac:this.bossRetry?this.bossRetry.bestFrac:null})};
  }
 }
 let game;

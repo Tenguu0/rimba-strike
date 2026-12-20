@@ -44,3 +44,6 @@ All art/audio below was produced for this game; no third-party game assets.
   existing SFX, below music (.92) and voice (.78) at in-game gain .42.
 - QC: Playwright 1.66.1 + pixelmatch 8.0.0 (pinned in
   ~/workspace/qc-tools-2026-12-20), FFmpeg contact sheet + slideshow.
+- v11 cover.jpg (1280x720) + icon.png (512) + icon-192.png: PIL composite dari
+  poster/emblem generated yang sudah ada + font game (BigShoulders/InstrumentSans
+  OFL); cue chevron tekstur prosedural Phaser Graphics per tipe ancaman.

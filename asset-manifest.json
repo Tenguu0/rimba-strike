@@ -46,8 +46,13 @@
   "weapon buffs spread/rapid/laser + grenades",
   "v10 juice: Phaser tweens Back/Cubic/Expo/Sine easeOut (easings.net/GSAP-Motion pola) recoil/hit-flash/capsule pop/stage transition",
   "v10 Phaser particle emitters muzzle/hit/dust/explosion/splash capped, light-mode cut",
-  "accessibility: FLASH/SHAKE LOW toggle (lobby+pause), prefers-reduced-motion default, high-contrast HUD backing"
+  "accessibility: FLASH/SHAKE LOW toggle (lobby+pause), prefers-reduced-motion default, high-contrast HUD backing",
+  "v11 save schema 2: stable key rimba-strike-save + backup key rotation + legacy migration v5-v10",
+  "v11 export/import save code RIMBA1 (checksum, lobby/pause/end)",
+  "v11 off-screen threat cues: edge chevrons enemy/bullet/mortar/boss + whistle pair",
+  "v11 fast boss retry: arena snapshot, boss HP progress saved (floor 30%), lobby/pause/end retry",
+  "cover.jpg 1280x720 + icon.png 512 + icon-192 (PIL from generated poster/emblem + game fonts)"
  ],
- "version": "v10",
+ "version": "v11",
  "viewport": "landscape, Phaser Scale EXPAND, layout relative to H"
 }
