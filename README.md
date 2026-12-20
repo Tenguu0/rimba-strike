@@ -11,6 +11,13 @@ Play: https://tenguu0.github.io/rimba-strike/ (landscape, full screen)
 - Flow: logo → loading poster → voiced cutscene → lobby → gameplay → ending cutscene.
 - 10 epic-long stages (32,000-59,000 px, boss only at the far end), 4 checkpoints
   per stage, save + Continue, progressive stage unlock, high score.
+- v12 (LOCAL, not deployed): 10 bosses with 10 different patterns/gimmicks
+  (stomp, mortar+shield, crocodile charge, hook crate-drop, rock rain, neon
+  fan spiral, fog teleport slam, laser sweep, spike columns, Kala combined
+  phases + enrage), unique name/title/tint/accessory per boss; 6 backgrounds /
+  10 stage themes; banner queue anti-overlap; premium glass lobby with 5x2
+  stage grid; cutscene expressions change every beat; bigger figures;
+  world culling + sustained-FPS light mode for weak phones.
 - v11: versioned save (stable key + two-key backup + migration from v5-v10 saves),
   export/import SAVE CODE (lobby/pause/end, move progress between phones),
   off-screen threat cues (edge arrows for enemies/bullets/mortars/boss + audio pair),

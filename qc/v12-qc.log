@@ -1,0 +1,54 @@
+playwright 1.66.1 pixelmatch 8.0.0
+PASS logo v12 (urutan 1) {"screen":"logo","version":"v12","viewW":990,"viewH":460}
+PASS canvas fullscreen 915x412 tanpa bar hitam {"w":915,"h":412}
+PASS cutscene sesudah loading (urutan 2-3) 
+PASS cutscene 4 beat ekspresi beda, tidak reuse berurutan worried | determined | shocked+furious | brave+crane-mech
+PASS lobby migrasi save v10 unlocked10 high1234 (urutan 4) {"screen":"lobby","version":"v12","viewW":990,"viewH":460,"unlocked":10,"high":1234,"checkpoint":false,"bossRetry":null,"saveSchema":2,"saveMigratedFrom":"rimba-strike-save-v10","stageGrid":"5x2","minTextPx":18,"leftHand":false,"reduceFlash":false,"reduceShake":false,"musicPlaying":false}
+PASS save skema 2 + migrasi tercatat schema=2 from=rimba-strike-save-v10
+PASS lobby stage grid 5x2 teks>=18 
+PASS kunci stabil + backup dua kunci 
+PASS panel SAVE CODE terbuka dari lobby 
+PASS pixelmatch panel stabil (diff ~0) diffPixels=0
+PASS ekspor save code RIMBA1 + checksum len=266
+PASS impor kode rusak ditolak, progres utuh Checksum mismatch — code is damaged or incomplete.
+PASS impor kode valid diterima, balik lobby 
+PASS gameplay stage1 world panjang (urutan 5) {"world":32000}
+PASS hero besar ~114px hitbox ramping 20x67 heroH=114 body=20x67
+PASS culling objek world aktif culled=244/255
+PASS banner antre satu-satu anti overlap {"active":"stage","queued":["checkpoint","light","bossleft","light"]}
+PASS cue luar layar musuh+peluru {"count":2,"types":["enemy","enemy"]}
+PASS analog drag gerakkan hero x 200->453
+PASS TOUCH double jump somersault jumps=2 vy=-493 rot=1.92
+PASS POW rescue weapon buff weapon=spread
+PASS peluru musuh lambat+cap <=13 maxSpeed=192 maxConcurrent=2
+PASS pause terbuka 
+PASS panel SAVE CODE dari pause 
+PASS resume dari pause 
+PASS boss1 stomp aktif + snapshot retry {"bossHp":42,"pattern":"stomp","name":"RIMBA GUARDIAN"}
+PASS progress HP boss tersimpan (18/42) 
+PASS mati di boss: respawn arena, HP boss tetap 18 
+PASS game over boss: progress di end {"screen":"end","won":false,"score":500,"kills":0,"version":"v12","bossRetryFrac":0.42857142857142855}
+PASS RETRY BOSS tap -> boss aktif <2dtk HP18 lives3 retryMs=417
+PASS CUE MORTAR terpicu di QC (stage2) {"cues":{"count":3,"types":["mortar","mortar","mortar"]},"last":"mortar","count":1}
+PASS cue boss luar layar {"count":1,"types":["boss"]}
+PASS stage 1 stomp special terpicu+boss ujung STAGE 1 — RIMBA KAPUAS bg=bg-jungle boss=RIMBA GUARDIAN acc=acc-mask last=stomp
+PASS stage 2 mortar special terpicu+boss ujung STAGE 2 — PELABUHAN SENJA bg=bg-city boss=KALA'S CRANE MECH acc=acc-hook last=mortar
+PASS stage 3 charge special terpicu+boss ujung STAGE 3 — SUNGAI BUAYA bg=bg-river boss=BUAYA SUNGAI acc=acc-croc last=charge
+PASS stage 4 hookdrop special terpicu+boss ujung STAGE 4 — DERMAGA BESI bg=bg-city boss=DEREK BESI acc=acc-magnet last=hookdrop
+PASS stage 5 rockrain special terpicu+boss ujung STAGE 5 — HUTAN BATU bg=bg-stone boss=PENJAGA BATU acc=acc-crown last=rockrain
+PASS stage 6 fan special terpicu+boss ujung STAGE 6 — PASAR MALAM bg=bg-market boss=RAJA PASAR MALAM acc=acc-lantern last=fan
+PASS stage 7 fogteleport special terpicu+boss ujung STAGE 7 — RAWA KABUT bg=bg-jungle boss=PENJAGA RAWA acc=acc-fog last=fogteleport
+PASS stage 8 laser special terpicu+boss ujung STAGE 8 — MENARA DEREK bg=bg-city boss=MENARA DEREK acc=acc-laser last=laser
+PASS stage 9 spikes special terpicu+boss ujung STAGE 9 — JEMBATAN PUTUS bg=bg-river boss=PENJAGA JEMBATAN acc=acc-spike last=spikes
+PASS stage 10 kala special terpicu+boss ujung STAGE 10 — BENTENG KALA bg=bg-fortress boss=WARLORD KALA acc=acc-cap last=mortar
+PASS 10 pola boss unik (bukan reskin) 
+PASS 10 accessory boss unik 
+PASS background 6 gambar + 10 tema beda bg-jungle,bg-city,bg-river,bg-stone,bg-market,bg-fortress
+[{"stage":1,"bg":"bg-jungle","pattern":"stomp","boss":"RIMBA GUARDIAN"},{"stage":2,"bg":"bg-city","pattern":"mortar","boss":"KALA'S CRANE MECH"},{"stage":3,"bg":"bg-river","pattern":"charge","boss":"BUAYA SUNGAI"},{"stage":4,"bg":"bg-city","pattern":"hookdrop","boss":"DEREK BESI"},{"stage":5,"bg":"bg-stone","pattern":"rockrain","boss":"PENJAGA BATU"},{"stage":6,"bg":"bg-market","pattern":"fan","boss":"RAJA PASAR MALAM"},{"stage":7,"bg":"bg-jungle","pattern":"fogteleport","boss":"PENJAGA RAWA"},{"stage":8,"bg":"bg-city","pattern":"laser","boss":"MENARA DEREK"},{"stage":9,"bg":"bg-river","pattern":"spikes","boss":"PENJAGA JEMBATAN"},{"stage":10,"bg":"bg-fortress","pattern":"kala","boss":"WARLORD KALA"}]
+PASS 0 console/page error (HP) 
+PASS 0 request gagal (HP) 
+PASS desktop keyboard jalan+tembak+lompat x 200->380 jumps=0
+PASS 0 console/page error (desktop) 
+PASS 0 request gagal (desktop) 
+video path gagal ENOENT: no such file or directory, stat '/home/hatch/workspace/games/rimba-strike/qc/video-v12/page@ca53c17c56c690d3a7c7b60f9e4cb08a.webm'
+ALL PASS

@@ -47,3 +47,21 @@ All art/audio below was produced for this game; no third-party game assets.
 - v11 cover.jpg (1280x720) + icon.png (512) + icon-192.png: PIL composite dari
   poster/emblem generated yang sudah ada + font game (BigShoulders/InstrumentSans
   OFL); cue chevron tekstur prosedural Phaser Graphics per tipe ancaman.
+
+## v12 additions (21 Dec 2026, LOCAL ONLY — not deployed)
+- Backgrounds bg-river/bg-stone/bg-market/bg-fortress.jpg: Muse media image
+  generation tool (staging webp 960x544), PIL converted 960x540 JPEG q82
+  (105-126 KB each). Stages 4/7/8/9 reuse bg-city/bg-jungle/bg-river with
+  flip + colour grade + theme FX (fog/searchlight/lanterns/embers/fireflies).
+- Cutscene expression variants arka-{worried,determined,brave,shocked,
+  relieved,proud}.png + kala-{furious,menacing,enraged}.png: media image
+  generation character sheets (Arka from poster reference), cropped per cell,
+  rembg u2netp transparent, PIL trimmed/quantized. Every cutscene beat uses a
+  different expression/pose/gaze, crossfaded.
+- Boss accessories acc-{mask,hook,croc,magnet,crown,lantern,fog,laser,spike,
+  cap}.png: media image generation icon sheet, rembg u2netp, one unique
+  accessory per boss. Boss base sprites remain 2 families (guardian/crane)
+  differentiated by pattern/name/title/tint/scale/accessory — stated honestly.
+- cover.jpg 1280x720 + icon.png 512 + icon-192: PIL composite from the v12
+  generated figures/backgrounds + game fonts.
+- Cleanup v12: qc v11 artifacts + qc-v11.mjs removed after v12 QC pass.

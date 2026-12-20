@@ -7,7 +7,8 @@
  "characters": {
   "enemy": "soldier run x4 + kneel + death, drone, turret, POW tied/free",
   "hero": "Arka, last runner of the Kapuas; frames run x4, idle, shoot, jump, fall, crouch, diag, up, death, grenade-throw",
-  "villain": "Warlord Kala; boss 1 Rimba Guardian (wakes/rises, stomp shockwave), boss 2 Kala's Crane Mech (mortar volley, shield phases, advance/retreat)"
+  "villain": "10 bosses, 10 patterns: stomp/mortar/charge/hookdrop/rockrain/fan/fogteleport/laser/spikes/kala-combined-enrage; unique name/title/tint/scale/accessory each; base sprites 2 families (guardian/crane)",
+  "cutscene": "Arka 6 expression variants + Kala 3, tool-generated + rembg u2netp, different every beat"
  },
  "fonts": {
   "display": "BigShoulders-Bold (SIL OFL, assets/fonts/BigShoulders-OFL.txt)",
@@ -51,8 +52,13 @@
   "v11 export/import save code RIMBA1 (checksum, lobby/pause/end)",
   "v11 off-screen threat cues: edge chevrons enemy/bullet/mortar/boss + whistle pair",
   "v11 fast boss retry: arena snapshot, boss HP progress saved (floor 30%), lobby/pause/end retry",
-  "cover.jpg 1280x720 + icon.png 512 + icon-192 (PIL from generated poster/emblem + game fonts)"
+  "cover.jpg 1280x720 + icon.png 512 + icon-192 (PIL from generated poster/emblem + game fonts)",
+  "v12 10 boss patterns + unique accessories, telegraph >=450ms, boss bullets <=228px/s, ebullet cap 13",
+  "v12 6 backgrounds / 10 stage themes (fog/searchlight/lanterns/embers/fireflies/gulls/crocfin/weld/leaves/ropes)",
+  "v12 banner queue anti-overlap (stage/checkpoint/light pill/boss card/clear)",
+  "v12 premium glass lobby, gold gradient buttons, stage grid 5x2 name+lock+accessory, text >=18px",
+  "v12 bigger figures hero 114px hitbox 20x67, world culling, LIGHT sustained-FPS<38 after 6s, particles 1/3"
  ],
- "version": "v11",
+ "version": "v12 (local, not deployed)",
  "viewport": "landscape, Phaser Scale EXPAND, layout relative to H"
 }
