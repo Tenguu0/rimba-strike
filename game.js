@@ -1,22 +1,24 @@
-// RIMBA STRIKE v6 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
+// RIMBA STRIKE v7 — original run-and-gun. Phaser 3.90, generated sprite art, landscape.
 // Story: Arka, last runner of the Kapuas, vs Warlord Kala who seized Pelabuhan Senja
 // and woke the Rimba Guardian. Logo -> loading -> cutscene -> lobby -> gameplay.
-let W=960,H=540,GROUND=478; const VERSION='v6';
+let W=960,H=540,GROUND=478; const VERSION='v7';
 const FONT='BigShoulders',UIFONT='InstrumentSans';
 function computeSize(){const vv=window.visualViewport;const aw=(vv?vv.width:innerWidth)||960,ah=(vv?vv.height:innerHeight)||540;const ar=aw/Math.max(1,ah);
  if(ar>=16/9){H=460;W=Math.min(990,Math.max(820,Math.round(460*ar)));}else{W=820;H=Math.min(590,Math.max(460,Math.round(820/ar)));}
  // PERF (kritik Zulfan 22:16): internal resolution capped ~1080x640 max; canvas CSS fills screen
  GROUND=H-62; return{w:W,h:H};}
 computeSize();
-// 10 LONG stages (kritik Zulfan 20 Des 10:09): world 9.000-14.400px, traverse murni 33-53 dtk
-// pada speed 272, main nyata 2-4 menit/stage (gelombang, obstacle, checkpoint, boss).
+// 10 EPIC-LONG stages (kritik Zulfan 20 Des 10:14: v6 masih kependekan, baru jalan
+// sebentar sudah ketemu boss): world 32.000-59.000px, traverse murni 118-217 dtk pada
+// speed 272, main nyata +-7-15 menit/stage. Boss HANYA di ujung sesudah perjalanan
+// panjang: banyak gelombang musuh, obstacle, pit, POW, checkpoint berkala tiap ~8.000px.
 function makeLevel(i){
- const city=i%2===1, world=9000+i*600;
+ const city=i%2===1, world=32000+i*3000;
  const names=['RIMBA KAPUAS','PELABUHAN SENJA','SUNGAI BUAYA','DERMAGA BESI','HUTAN BATU','PASAR MALAM','RAWA KABUT','MENARA DEREK','JEMBATAN PUTUS','BENTENG KALA'];
  const subs=['The Guardian wakes at the river','Break the dock patrol','Cross the crocodile current','Hold the iron pier','Stone traps in the deep green','Neon ambush at the night market','Fog, spikes and silent turrets','Climb under the crane guns','One bridge. No retreat.','Warlord Kala makes his last stand'];
  const pits=[],plats=[],covers=[],spikes=[],turrets=[],pows=[],decor=[];
  const coverKinds=city?['barrier','barrel','crate']:['sandbag','crate','barrel'];
- for(let seg=0;seg<7;seg++){const a=1250+seg*Math.floor((world-2600)/7)+((i*137+seg*211)%260);pits.push([a,a+170+((i+seg)%3)*35]);}
+ const pitN=Math.floor(world/2600);for(let seg=0;seg<pitN;seg++){const a=1600+seg*Math.floor((world-3400)/pitN)+((i*137+seg*211)%260);pits.push([a,a+170+((i+seg)%3)*35]);}
  for(let x=560;x<world-1500;x+=620){const k=Math.floor(x/620);
   plats.push([x,392-(k%2)*74,220+(k%3)*30]);
   covers.push([x+300,coverKinds[(k+i)%3]]);
@@ -28,17 +30,17 @@ function makeLevel(i){
  return{name:'STAGE '+(i+1)+' — '+names[i],sub:subs[i],bg:city?'bg-city':'bg-jungle',world,
   tint:[0xffffff,0xffffff,0xd8ffd0,0xffe0b2,0xe8e0ff,0xffd1dc,0xcfe8ff,0xfff3b0,0xffc9a3,0xffb3ab][i],
   bossKind:i===9?'crane':(i%2?'crane':'guardian'),bossHp:42+i*9,
-  pits,bridge:1,mover:3,moverAxis:i%2?'y':'x',checkpoint:Math.floor(world*.48),
-  plats,covers,stacks:city?[Math.floor(world*.36),Math.floor(world*.68)]:[],spikes,turrets,pows,
+  pits,bridge:1,mover:3,moverAxis:i%2?'y':'x',checkpoint:Math.floor(world*.25),checkpoints:[.2,.4,.6,.8].map(f=>Math.floor(world*f)),
+  plats,covers,stacks:city?[.16,.34,.52,.7,.86].map(f=>Math.floor(world*f)):[],spikes,turrets,pows,
   craneHook:city?Math.floor(world*.62):0,decor};
 }
 const LEVELS=Array.from({length:10},(_,i)=>makeLevel(i));
 const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart'in window;
 const QC=new URLSearchParams(location.search).has('qc');
 // ---- save / progress ----
-const SAVE_KEY='rimba-strike-save-v6';
+const SAVE_KEY='rimba-strike-save-v7';
 function loadSave(){try{return Object.assign({unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false},
- JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false};}}
+ JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem('rimba-strike-save-v6')||localStorage.getItem('rimba-strike-save-v5')||'{}'));}catch(e){return{unlocked:1,high:0,cleared:false,rescued:0,checkpoint:null,leftHand:false,muted:false};}}
 let SAVE=loadSave();let LIGHT=false; // auto light mode for weak phones
 function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
 function goLandscape(){
@@ -278,7 +280,7 @@ class Play extends Phaser.Scene{
   this.facing=1;this.invulnUntil=0;this.lastShot=0;this.lastGrenade=0;
   this.bossActive=false;this.bossDead=false;this.over=false;this.dying=false;this.pose='';
   this.coyoteUntil=0;this.jumpBufferUntil=0;this.wasGround=false;this.dropUntil=0;this.recoilUntil=0;
-  this.checkpointDone=!!(this.resume&&this.resume.x>=L.checkpoint);
+  this.cpIndex=L.checkpoints.filter(x=>this.resume&&this.resume.x>=x).length;this.checkpointDone=this.cpIndex>0;
   this.physics.world.setBounds(0,0,L.world,H+240);
   this.cameras.main.setBounds(0,0,L.world,H);
   // parallax: far + mid layers + foreground silhouettes
@@ -297,7 +299,7 @@ class Play extends Phaser.Scene{
    gt.setTileScale(.62,.62);gt.setTint(this.level%2?0x8d8378:0x6f7d5a);
    const top=this.add.tileSprite(a+w/2,GROUND+3,w,14,this.level%2?'barrier':'bridge').setDepth(-1);
    top.setTileScale(.5,.22);top.setTint(this.level%2?0xcbb59a:0xa8c686);
-   for(let x=a+90;x<b-40;x+=360)this.add.image(x,GROUND-14,this.level%2?'barrier':'rock').setScale(.34).setDepth(-1).setAlpha(.8);
+   for(let x=a+90;x<b-40;x+=720)this.add.image(x,GROUND-14,this.level%2?'barrier':'rock').setScale(.34).setDepth(-1).setAlpha(.8);
    const gb=this.add.rectangle(a+w/2,GROUND+31,w,62,0,0);
    this.physics.add.existing(gb,true);this.groundBodies.add(gb);
   });
@@ -321,7 +323,7 @@ class Play extends Phaser.Scene{
    c.body.setSize(125,108).setOffset(32,42);return c;};
   L.covers.forEach(([x,kind])=>addCover(x,kind));
   (L.stacks||[]).forEach(x=>{addCover(x,'crate');addCover(x,'crate',112);});
-  addCover(L.checkpoint+120,'medcrate');
+  L.checkpoints.forEach(x=>addCover(x+120,'medcrate'));
   this.spikeGroup=this.physics.add.staticGroup();
   L.spikes.forEach(x=>{
    const sp=this.spikeGroup.create(x,GROUND-26,'spikes').setScale(.5).setDepth(2);
@@ -339,8 +341,8 @@ class Play extends Phaser.Scene{
   this.moverBaseX=(ma+mb)/2;this.moverBaseY=GROUND-58;this.moverPrevX=this.mover.x;this.moverPrevY=this.mover.y;
   L.decor.forEach(([x,kind])=>this.add.image(x,GROUND-42,kind).setScale(.6).setDepth(-1).setAlpha(.95));
   // checkpoint flag (sign + glow)
-  this.cpSign=this.add.image(L.checkpoint,GROUND-46,'sign').setScale(.62).setDepth(1);
-  this.cpGlow=this.add.image(L.checkpoint,GROUND-96,'glow').setTint(0xffd23e).setScale(.8).setDepth(1).setAlpha(.0);
+  this.cpSigns=L.checkpoints.map(x=>this.add.image(x,GROUND-46,'sign').setScale(.62).setDepth(1));
+  this.cpGlows=L.checkpoints.map((x,ci)=>this.add.image(x,GROUND-96,'glow').setTint(0xffd23e).setScale(.8).setDepth(1).setAlpha(ci<this.cpIndex?.85:0));
   // swinging crane hook hazard (level 2)
   if(L.craneHook){
    this.hook=this.physics.add.image(L.craneHook,150,'barrier').setScale(.55).setDepth(3);
@@ -419,7 +421,7 @@ class Play extends Phaser.Scene{
   this.bossBar=this.add.rectangle(W/2-206,60,412,12,0xe53935).setScrollFactor(0).setDepth(51).setOrigin(0,.5).setVisible(false);
   this.bossLabel=hud(W/2,78,'',16,'#ffb3ab').setOrigin(.5,0);
   const banner=hud(W/2,H*.28,L.name,42,'#ffd23e').setOrigin(.5);
-  const sub=hud(W/2,H*.28+44,L.sub+'  •  LONG STAGE',19,'#fff').setOrigin(.5);
+  const sub=hud(W/2,H*.28+44,L.sub+'  •  EPIC LONG STAGE',19,'#fff').setOrigin(.5);
   this.tweens.add({targets:[banner,sub],alpha:0,delay:1600,duration:700,onComplete:()=>{banner.destroy();sub.destroy();}});
   if(isTouch){
    this.pauseBtn=this.add.circle(W-42,116,23,0x000000,.4).setScrollFactor(0).setDepth(60).setInteractive();
@@ -432,7 +434,7 @@ class Play extends Phaser.Scene{
    hp:this.hp,lives:this.lives,score:this.score,kills:this.kills,weapon:this.weapon,grenades:this.grenades,
    enemies:this.enemies.countActive(),bossActive:this.bossActive,bossKind:this.L.bossKind,world:this.L.world,stageName:this.L.name,analog:this.analog?{x:+this.analog.x.toFixed(2),y:+this.analog.y.toFixed(2)}:null,
    bossHp:this.boss&&this.boss.active?this.boss.getData('hp'):null,bossDead:this.bossDead,over:this.over,
-   checkpoint:this.checkpointDone,rescuedRun:this.rescuedRun,unlocked:SAVE.unlocked,high:SAVE.high,
+   checkpoint:this.checkpointDone,cpIndex:this.cpIndex,checkpoints:this.L.checkpoints.length,spawnTotal:this.spawns?this.spawns.length:0,rescuedRun:this.rescuedRun,unlocked:SAVE.unlocked,high:SAVE.high,
    musicVol:this.registry.get('music')?this.registry.get('music').volume:0,
    musicPlaying:!!(this.registry.get('music')&&this.registry.get('music').isPlaying),
    voiceVol:VOL.voice,sfxVol:VOL.sfx,viewW:W,viewH:H,muted:this.sound.mute,
@@ -577,13 +579,14 @@ class Play extends Phaser.Scene{
   this.sfx.rescue.play();playVoice(this,'rescue');
   this.tweens.add({targets:p,x:p.x-420,y:GROUND-52,duration:1700,ease:'Quad.easeIn',onComplete:()=>p.destroy()});
  }
- reachCheckpoint(){
-  this.checkpointDone=true;this.cpGlow.setAlpha(.85);
-  SAVE.checkpoint={level:this.level,x:this.L.checkpoint,score:this.score,lives:this.lives,kills:this.kills,
+ reachCheckpoint(cpX){
+  this.checkpointDone=true;const ci=this.cpIndex;this.cpIndex++;
+  if(this.cpGlows[ci])this.cpGlows[ci].setAlpha(.85);
+  SAVE.checkpoint={level:this.level,x:cpX,score:this.score,lives:this.lives,kills:this.kills,
    hp:this.hp,weapon:this.weapon,grenades:this.grenades};
   SAVE.unlocked=Math.max(SAVE.unlocked,Math.min(10,this.level+1));
   writeSave();playVoice(this,'checkpoint');
-  const b=txt(this,W/2,H*.3,'CHECKPOINT',38,'#ffd23e').setScrollFactor(0).setDepth(55);
+  const b=txt(this,W/2,H*.3,'CHECKPOINT '+(ci+1)+'/'+this.L.checkpoints.length,38,'#ffd23e').setScrollFactor(0).setDepth(55);
   this.tweens.add({targets:b,alpha:0,delay:1100,duration:600,onComplete:()=>b.destroy()});
  }
  spawn(kind,x){
@@ -822,7 +825,7 @@ class Play extends Phaser.Scene{
   this.bullets.getChildren().slice().forEach(b=>{if(b.x<camL||b.x>camR||b.y<-90||b.y>H+40)b.destroy();});
   this.ebullets.getChildren().slice().forEach(b=>{if(b.x<camL||b.x>camR||b.y<-90||b.y>H+40)b.destroy();});
   this.pickups.getChildren().forEach(p=>{const l=p.getData('label');if(l&&p.active)l.setPosition(p.x,p.y);});
-  if(!this.checkpointDone&&h.x>=this.L.checkpoint)this.reachCheckpoint();
+  if(this.cpIndex<this.L.checkpoints.length&&h.x>=this.L.checkpoints[this.cpIndex])this.reachCheckpoint(this.L.checkpoints[this.cpIndex]);
   const onGround=h.body.blocked.down||h.body.touching.down;
   if(onGround){this.coyoteUntil=time+105;
    if(!this.wasGround&&!this.dying)this.dust(h.x,GROUND-4,5);}
